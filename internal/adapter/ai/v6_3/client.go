@@ -1022,9 +1022,9 @@ func (a *ClientAI63) GetScanStage(ctx context.Context, projectId, scanId uuid.UU
 }
 
 func (a *ClientAI63) GetScanItem(ctx context.Context, id uuid.UUID) (queue.Item, error) {
-	if item, found, err := a.findScanQueueItem(ctx, id); err != nil {
-		return queue.Item{}, err
-	} else if found {
+	// Prefer list for queue position (OutOf). If listing fails (e.g. server 500 on
+	// GET /api/scanQueue/items), fall back to get-by-id which is enough to resolve ScanId.
+	if item, found, err := a.findScanQueueItem(ctx, id); err == nil && found {
 		return item, nil
 	}
 

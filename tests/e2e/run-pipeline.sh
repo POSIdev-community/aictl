@@ -40,6 +40,7 @@ with open('${aiproj_path}', 'w') as f:
 "
 
 "${AICTL}" set "${CONN[@]}" project settings -p "${project_id}" -f "${aiproj_path}" -v
+"${AICTL}" get "${CONN[@]}" project aiproj -p "${project_id}" -o "${WORK_DIR}/aiproj-after-set.json" -v
 branch_id=$("${AICTL}" create "${CONN[@]}" branch "${branch_name}" -p "${project_id}" --safe -v)
 
 "${AICTL}" update "${CONN[@]}" sources "${FIXTURES_DIR}/project" -p "${project_id}" -b "${branch_id}" --update-languages -v

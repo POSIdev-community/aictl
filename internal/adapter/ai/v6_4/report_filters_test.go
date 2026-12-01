@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/POSIdev-community/aictl/internal/core/domain/report"
+	"github.com/POSIdev-community/aictl/pkg/clientai/v6_4"
 )
 
 func TestToUserReportFiltersModel6x(t *testing.T) {
@@ -18,7 +19,7 @@ func TestToUserReportFiltersModel6x(t *testing.T) {
 		Suspected:   &tTrue,
 		Types:       []string{},
 		Languages:   []string{"Dart"},
-		ScanModules: []string{"SecretDetection", "BlackBox"},
+		ScanModules: []string{"SecretDetection", "BlackBox", "RaceConditionDetection", "Asint"},
 	}
 
 	model, err := toUserReportFiltersModel6x(f)
@@ -30,5 +31,10 @@ func TestToUserReportFiltersModel6x(t *testing.T) {
 	require.Nil(t, model.NoPlaceToFix)
 	require.Empty(t, *model.Types)
 	require.Len(t, *model.Languages, 1)
-	require.Len(t, *model.ScanModules, 2)
+	require.Equal(t, []v6_4.ScanModuleType{
+		v6_4.SecretDetection,
+		v6_4.BlackBox,
+		v6_4.RaceConditionDetection,
+		v6_4.Asint,
+	}, *model.ScanModules)
 }

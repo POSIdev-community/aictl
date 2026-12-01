@@ -2,11 +2,11 @@
   "$schema": "https://www.schemastore.org/aiproj-1.12.json",
   "Version": "1.12",
   "ProjectName": "test-aictl",
-  "ProgrammingLanguages": ["Php", "Dart", "Kotlin"],
-  "ScanModules": ["StaticCodeAnalysis", "Asint"],
-  "AutomatedAiTriage": false,
+  "ProgrammingLanguages": ["Php", "Python", "Dart", "Kotlin"],
+  "ScanModules": ["StaticCodeAnalysis", "RaceConditionDetection", "Asint"],
+  "AutomatedAiTriage": true,
   "AutomatedAiTriageMinSeverity": "High",
   "AsintSettings": {
-    "UseNaira": false
+    "UseNaira": true
   }
 }

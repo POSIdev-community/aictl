@@ -28,11 +28,6 @@ func TestSbomPipeline(t *testing.T) {
 		t.Skipf("e2e: %v", err)
 	}
 
-	stand, ok := stands[standOrder63]
-	if !ok {
-		t.Skip("e2e: stand 6.3 not configured")
-	}
-
 	root, err := RepoRoot()
 	require.NoError(t, err)
 
@@ -48,24 +43,42 @@ func TestSbomPipeline(t *testing.T) {
 		t.Fatalf("SBOM fixture missing: %s — place an SBOM JSON file at tests/e2e/fixtures/sbom/sbom.json before running the SBOM pipeline", sbomFile)
 	}
 
-	workDir := t.TempDir()
-	projectName := fmt.Sprintf("aictl-e2e-sbom-%s", uuid.NewString())
+	sbomStands := []string{standOrder63, standOrder64}
+	ran := false
+	for _, standName := range sbomStands {
+		stand, ok := stands[standName]
+		if !ok {
+			continue
+		}
+		ran = true
 
-	cmd := exec.Command("bash", scriptPath, stand.URL, stand.Token, projectName)
-	cmd.Dir = e2eDir
-	cmd.Env = append(os.Environ(),
-		"AICTL="+aictlBin,
-		"FIXTURES_DIR="+fixturesDir,
-		"WORK_DIR="+workDir,
-	)
+		t.Run("AIE_"+standName, func(t *testing.T) {
+			t.Parallel()
 
-	logWriter := &testLogWriter{t: t}
-	cmd.Stdout = logWriter
-	cmd.Stderr = logWriter
+			workDir := t.TempDir()
+			projectName := fmt.Sprintf("aictl-e2e-sbom-%s-%s", standName, uuid.NewString())
 
-	runErr := cmd.Run()
-	logWriter.Flush()
-	require.NoError(t, runErr, "sbom pipeline failed")
+			cmd := exec.Command("bash", scriptPath, stand.URL, stand.Token, projectName)
+			cmd.Dir = e2eDir
+			cmd.Env = append(os.Environ(),
+				"AICTL="+aictlBin,
+				"FIXTURES_DIR="+fixturesDir,
+				"WORK_DIR="+workDir,
+			)
 
-	AssertSbomPipelineArtifacts(t, workDir, standOrder63)
+			logWriter := &testLogWriter{t: t}
+			cmd.Stdout = logWriter
+			cmd.Stderr = logWriter
+
+			runErr := cmd.Run()
+			logWriter.Flush()
+			require.NoError(t, runErr, "sbom pipeline failed")
+
+			AssertSbomPipelineArtifacts(t, workDir, standName)
+		})
+	}
+
+	if !ran {
+		t.Skip("e2e: neither stand 6.3 nor 6.4 configured")
+	}
 }

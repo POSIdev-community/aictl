@@ -19,7 +19,7 @@ import (
 //
 // Skipped (no safe happy-path without extra fixtures / version support):
 //   - get scan report <custom-template> — needs a real template name on the server
-//   - get scan sbom — e2e aiproj has only StaticCodeAnalysis (API returns sbom not found)
+//   - get scan sbom — source-project scans do not produce SBOM download artifacts
 //   - get/update project settings — not on AIE 5.x
 //   - get scan report json-v2 — AIE 6.1+ only
 //   - get scan report xml — on AIE 6.1+ expect error (template removed)
@@ -76,6 +76,11 @@ func TestLeafCommandsOutsideSmoke(t *testing.T) {
 			})
 
 			run("set", "project", "settings", "-p", projectID, "-f", aiprojPath)
+			if standName == standOrder64 {
+				aiprojOut := filepath.Join(workDir, "aiproj-after-set.json")
+				run("get", "project", "aiproj", "-p", projectID, "-o", aiprojOut)
+				AssertAiproj112Settings(t, aiprojOut)
+			}
 			branchID := run("create", "branch", "default", "-p", projectID, "--safe")
 			assertUUID(t, branchID)
 			run("update", "sources", filepath.Join(fixturesDir, "project"), "-p", projectID, "-b", branchID, "--update-languages")
@@ -253,6 +258,31 @@ func TestLeafCommandsOutsideSmoke(t *testing.T) {
 						"--localization", "en",
 						"--level-high",
 						"--scan-module", "SecretDetection",
+					}
+					_, err := runAictl(t, aictlBin, stand, env, args...)
+					require.Error(t, err)
+				})
+			}
+
+			if standName == standOrder63 {
+				t.Run("get scan report with-filters unsupported RaceConditionDetection on 6.3", func(t *testing.T) {
+					args := []string{
+						"get", "scan", "report", "with-filters", "sarif", scanID, "-p", projectID,
+						"-o", filepath.Join(reportsDir, "race-6.3.sarif"),
+						"--localization", "en",
+						"--level-high",
+						"--scan-module", "RaceConditionDetection",
+					}
+					_, err := runAictl(t, aictlBin, stand, env, args...)
+					require.Error(t, err)
+				})
+				t.Run("get scan report with-filters unsupported Asint on 6.3", func(t *testing.T) {
+					args := []string{
+						"get", "scan", "report", "with-filters", "sarif", scanID, "-p", projectID,
+						"-o", filepath.Join(reportsDir, "asint-6.3.sarif"),
+						"--localization", "en",
+						"--level-high",
+						"--scan-module", "Asint",
 					}
 					_, err := runAictl(t, aictlBin, stand, env, args...)
 					require.Error(t, err)

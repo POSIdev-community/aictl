@@ -84,6 +84,40 @@ func AssertPipelineArtifacts(t *testing.T, workDir, standName string) {
 	assertUUID(t, meta.ScanID)
 	assertVersionMajorMinor(t, meta.AIEVersion, expectedVersion)
 	assertSARIF(t, filepath.Join(workDir, "sarif.json"))
+
+	if standName == standOrder64 {
+		AssertAiproj112Settings(t, filepath.Join(workDir, "aiproj-after-set.json"))
+	}
+}
+
+// AssertAiproj112Settings checks that AIE ≥ 6.4 / aiproj 1.12 fields persisted after set project settings.
+func AssertAiproj112Settings(t *testing.T, path string) {
+	t.Helper()
+
+	data, err := os.ReadFile(path)
+	require.NoError(t, err, "read aiproj-after-set.json")
+	require.NotEmpty(t, data, "aiproj-after-set.json is empty")
+
+	var doc struct {
+		Version                      string   `json:"Version"`
+		ScanModules                  []string `json:"ScanModules"`
+		AutomatedAiTriage            *bool    `json:"AutomatedAiTriage"`
+		AutomatedAiTriageMinSeverity string   `json:"AutomatedAiTriageMinSeverity"`
+		AsintSettings                *struct {
+			UseNaira *bool `json:"UseNaira"`
+		} `json:"AsintSettings"`
+	}
+	require.NoError(t, json.Unmarshal(data, &doc), "parse aiproj-after-set.json")
+	require.Equal(t, "1.12", doc.Version)
+	require.Contains(t, doc.ScanModules, "RaceConditionDetection")
+	require.Contains(t, doc.ScanModules, "Asint")
+	require.Contains(t, doc.ScanModules, "StaticCodeAnalysis")
+	require.NotNil(t, doc.AutomatedAiTriage)
+	require.True(t, *doc.AutomatedAiTriage)
+	require.Equal(t, "High", doc.AutomatedAiTriageMinSeverity)
+	require.NotNil(t, doc.AsintSettings)
+	require.NotNil(t, doc.AsintSettings.UseNaira)
+	require.True(t, *doc.AsintSettings.UseNaira)
 }
 
 func AssertSbomPipelineArtifacts(t *testing.T, workDir, standName string) {
