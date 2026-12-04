@@ -32,6 +32,8 @@ type LicensedModule struct {
 type License struct {
 	Languages       []settings.Language
 	LicensedModules []LicensedModule // nil means legacy format (SCA and MOLOT enabled).
+	// AiAssistantAuto is present on AIE ≥ 6.5 EnterpriseLicenseModel; optional, unused for gating yet.
+	AiAssistantAuto *bool
 }
 
 // ProjectLanguage is the language a new project is created with: Go when licensed (the historical default),

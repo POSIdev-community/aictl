@@ -14,6 +14,7 @@ import (
 	"github.com/POSIdev-community/aictl/internal/adapter/ai/v6_1"
 	"github.com/POSIdev-community/aictl/internal/adapter/ai/v6_3"
 	"github.com/POSIdev-community/aictl/internal/adapter/ai/v6_4"
+	"github.com/POSIdev-community/aictl/internal/adapter/ai/v6_5"
 	"github.com/POSIdev-community/aictl/internal/core/apperror"
 	"github.com/POSIdev-community/aictl/internal/core/domain/config"
 )
@@ -57,6 +58,13 @@ func TestTokenRecovery_V64(t *testing.T) {
 	t.Parallel()
 	runTokenRecoveryTests(t, func(base *common.BaseClient) tokenClient {
 		return v6_4.NewAiClient(base)
+	})
+}
+
+func TestTokenRecovery_V65(t *testing.T) {
+	t.Parallel()
+	runTokenRecoveryTests(t, func(base *common.BaseClient) tokenClient {
+		return v6_5.NewAiClient(base)
 	})
 }
 

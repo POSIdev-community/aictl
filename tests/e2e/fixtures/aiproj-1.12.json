@@ -4,9 +4,7 @@
   "ProjectName": "test-aictl",
   "ProgrammingLanguages": ["Php", "Python", "Dart", "Kotlin"],
   "ScanModules": ["StaticCodeAnalysis", "RaceConditionDetection", "Asint"],
-  "AutomatedAiTriage": true,
-  "AutomatedAiTriageMinSeverity": "High",
   "AsintSettings": {
-    "UseNaira": true
+    "UseNaira": false
   }
 }

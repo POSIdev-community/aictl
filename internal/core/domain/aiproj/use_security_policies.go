@@ -31,6 +31,12 @@ func (r *Result) UseSecurityPolicies() *bool {
 		}
 
 		return r.V112.UseSecurityPolicies
+	case "1.13":
+		if r.V113 == nil {
+			return nil
+		}
+
+		return r.V113.UseSecurityPolicies
 	default:
 		return nil
 	}

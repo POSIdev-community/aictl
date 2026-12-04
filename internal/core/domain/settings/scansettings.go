@@ -53,6 +53,7 @@ type WhiteBoxSettings struct {
 	SearchForMaliciousCodeEnabled        bool `json:"searchForMaliciousCodeEnabled"`
 	SearchForRaceConditionsEnabled       bool `json:"searchForRaceConditionsEnabled"`
 	AsintEnabled                         bool `json:"asintEnabled"`
+	UseWeaknessDetection                 bool `json:"useWeaknessDetection"` // AIE ≥ 6.5
 }
 
 type BlackBoxSettings struct {

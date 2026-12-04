@@ -7,7 +7,7 @@ import (
 
 var (
 	minVersion, _ = version.NewVersion("6.4.0")
-	maxVersion, _ = version.NewVersion("7.0.0")
+	maxVersion, _ = version.NewVersion("6.5.0")
 )
 
 var Initializer common.Initializer = common.VersionRangeInitializer{

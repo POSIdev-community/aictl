@@ -36,6 +36,12 @@ func (s *ScanSettings) UpdateFromParsed(parsed *domainaiproj.Result) error {
 		}
 
 		return s.UpdateFromV112(parsed.V112)
+	case "1.13":
+		if parsed.V113 == nil {
+			return fmt.Errorf("aiproj 1.13 payload is nil")
+		}
+
+		return s.UpdateFromV113(parsed.V113)
 	default:
 		return fmt.Errorf("unsupported aiproj version: %s", parsed.Version)
 	}

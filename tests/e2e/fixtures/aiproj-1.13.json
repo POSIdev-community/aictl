@@ -1,0 +1,11 @@
+{
+  "$schema": "https://www.schemastore.org/aiproj-1.13.json",
+  "Version": "1.13",
+  "ProjectName": "test-aictl",
+  "ProgrammingLanguages": ["Php", "Python", "Dart", "Kotlin", "Perl"],
+  "ScanModules": ["StaticCodeAnalysis", "RaceConditionDetection", "Asint"],
+  "AsintSettings": {
+    "UseNaira": false
+  },
+  "UseWeaknessDetection": true
+}

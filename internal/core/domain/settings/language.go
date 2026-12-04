@@ -15,6 +15,7 @@ const (
 	LanguageKotlin        Language = "Kotlin"
 	LanguageObjectiveC    Language = "ObjectiveC"
 	LanguageOneC          Language = "OneC" // AIE 6.0+
+	LanguagePerl          Language = "Perl" // AIE 6.5+
 	LanguagePhp           Language = "Php"
 	LanguagePython        Language = "Python"
 	LanguageRuby          Language = "Ruby"

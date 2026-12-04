@@ -11,9 +11,11 @@ import (
 	"github.com/POSIdev-community/aictl/internal/adapter/ai/v6_1"
 	"github.com/POSIdev-community/aictl/internal/adapter/ai/v6_3"
 	"github.com/POSIdev-community/aictl/internal/adapter/ai/v6_4"
+	"github.com/POSIdev-community/aictl/internal/adapter/ai/v6_5"
 )
 
 var clientInitializers = []common.Initializer{
+	v6_5.Initializer,
 	v6_4.Initializer,
 	v6_3.Initializer,
 	v6_1.Initializer,

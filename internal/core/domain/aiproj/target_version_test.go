@@ -22,7 +22,8 @@ func TestTargetForServer(t *testing.T) {
 		{name: "6.1", server: "6.1.0", want: "1.11"},
 		{name: "6.3", server: "6.3.0", want: "1.11"},
 		{name: "6.4", server: "6.4.0", want: "1.12"},
-		{name: "6.5", server: "6.5.0", want: "1.12"},
+		{name: "6.5", server: "6.5.0", want: "1.13"},
+		{name: "6.9", server: "6.9.0", want: "1.13"},
 	}
 
 	for _, tt := range tests {
@@ -74,4 +75,16 @@ func TestParseAndMigrateForServer(t *testing.T) {
 	require.NotNil(t, parsed112.V112.GoSettings)
 	require.NotNil(t, parsed112.V112.GoSettings.CustomParameters)
 	require.Equal(t, "+v", *parsed112.V112.GoSettings.CustomParameters)
+
+	server65, err := version.NewVersion("6.5.0")
+	require.NoError(t, err)
+
+	parsed113, err := ParseAndMigrateForServer(input, server65)
+	require.NoError(t, err)
+	require.Equal(t, "1.13", parsed113.AiprojVersion())
+	require.NotNil(t, parsed113.V113)
+	require.Equal(t, "demo", parsed113.V113.ProjectName)
+	require.NotNil(t, parsed113.V113.GoSettings)
+	require.NotNil(t, parsed113.V113.GoSettings.CustomParameters)
+	require.Equal(t, "+v", *parsed113.V113.GoSettings.CustomParameters)
 }

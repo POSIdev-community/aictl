@@ -45,6 +45,12 @@ func TestAdapterInitialize_LicenseFailure(t *testing.T) {
 			license:     []LicenseStep{LicenseOK()},
 			wantSuccess: true,
 		},
+		{
+			name:        "license_valid_6_5_with_ai_assistant_auto",
+			version:     "6.5.0",
+			license:     []LicenseStep{LicenseOKWithAiAssistantAuto(true)},
+			wantSuccess: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -65,6 +71,12 @@ func TestAdapterInitialize_LicenseFailure(t *testing.T) {
 			if tt.wantSuccess {
 				require.NoError(t, err)
 				require.Equal(t, 1, srv.LicenseCalls)
+				if tt.version == "6.5.0" {
+					lic, licErr := adapter.GetLicense(t.Context())
+					require.NoError(t, licErr)
+					require.NotNil(t, lic.AiAssistantAuto)
+					require.True(t, *lic.AiAssistantAuto)
+				}
 
 				return
 			}

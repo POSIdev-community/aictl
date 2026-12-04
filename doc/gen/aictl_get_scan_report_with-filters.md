@@ -27,7 +27,7 @@ aictl get scan report with-filters <report-name> <scan-id> [flags]
       --found-prev-scan           Include issues found in a previous scan
       --found-this-scan           Include issues found in this scan
   -h, --help                      help for with-filters
-      --language stringArray      Language filter (repeatable): CAndCPlusPlus, CSharp, Dart, Go, Java, JavaScript, Kotlin, ObjectiveC, OneC, Php, Python, Ruby, Scala, Solidity, Sql, Swift
+      --language stringArray      Language filter (repeatable): CAndCPlusPlus, CSharp, Dart, Go, Java, JavaScript, Kotlin, ObjectiveC, OneC, Perl, Php, Python, Ruby, Scala, Solidity, Sql, Swift
       --level-high                Include high severity issues
       --level-low                 Include low severity issues
       --level-medium              Include medium severity issues
@@ -36,6 +36,7 @@ aictl get scan report with-filters <report-name> <scan-id> [flags]
       --mode-others               Include other scan mode issues
       --mode-public-methods       Include public-methods scan mode issues
       --mode-root-function        Include root-function scan mode issues
+      --mode-taint                Include taint scan mode issues (AIE ≥ 6.5)
       --non-conditional           Include non-conditional issues
       --non-suppressed            Include non-suppressed issues
       --only-favorite             Include only favorite issues

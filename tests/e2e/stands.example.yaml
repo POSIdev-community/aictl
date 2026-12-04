@@ -27,4 +27,8 @@ stands:
     url: https://aie-64.example.com
     token: "<token>"
     aiproj_version: "1.12"
+  "6.5":
+    url: https://aie-65.example.com
+    token: "<token>"
+    aiproj_version: "1.13"
 tls_skip: true

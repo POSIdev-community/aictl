@@ -15,8 +15,9 @@ const (
 
 // LicenseStep is one canned response for GET /api/license.
 type LicenseStep struct {
-	Status  int
-	IsValid *bool
+	Status          int
+	IsValid         *bool
+	AiAssistantAuto *bool
 }
 
 // InitServer is an httptest stub for AI client initialization: signin, version, license.
@@ -150,9 +151,12 @@ func writeLicenseStep(w http.ResponseWriter, step LicenseStep) {
 		return
 	}
 
-	body := map[string]bool{}
+	body := map[string]any{}
 	if step.IsValid != nil {
 		body["isValid"] = *step.IsValid
+	}
+	if step.AiAssistantAuto != nil {
+		body["aiAssistantAuto"] = *step.AiAssistantAuto
 	}
 	_ = json.NewEncoder(w).Encode(body)
 }
@@ -162,6 +166,14 @@ func LicenseOK() LicenseStep {
 	valid := true
 
 	return LicenseStep{Status: http.StatusOK, IsValid: &valid}
+}
+
+// LicenseOKWithAiAssistantAuto is a 6.5+ license payload with aiAssistantAuto set.
+func LicenseOKWithAiAssistantAuto(enabled bool) LicenseStep {
+	valid := true
+	auto := enabled
+
+	return LicenseStep{Status: http.StatusOK, IsValid: &valid, AiAssistantAuto: &auto}
 }
 
 // LicenseInvalid is a 200 response with isValid=false.

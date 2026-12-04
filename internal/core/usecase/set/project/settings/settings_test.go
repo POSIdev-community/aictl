@@ -42,6 +42,16 @@ var aiprojV112 = []byte(`{
 	"AsintSettings": {"UseNaira": true}
 }`)
 
+var aiprojV113 = []byte(`{
+	"Version": "1.13",
+	"ProjectName": "demo",
+	"ProgrammingLanguages": ["Perl"],
+	"ScanModules": ["StaticCodeAnalysis"],
+	"AutomatedAiTriage": true,
+	"AutomatedAiTriageMinSeverity": "Medium",
+	"UseWeaknessDetection": true
+}`)
+
 func TestUseCase_Execute(t *testing.T) {
 	t.Parallel()
 
@@ -192,5 +202,40 @@ func TestUseCase_Execute(t *testing.T) {
 		uc, err := NewUseCase(aiAdapter, cliAdapter, cfg)
 		require.NoError(t, err)
 		require.NoError(t, uc.Execute(ctx, aiprojV112))
+	})
+
+	t.Run("applies aiproj 1.13 weakness perl triage on 6.5", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := t.Context()
+		projectID := uuid.New()
+		serverVersion, err := version.NewVersion("6.5.0")
+		require.NoError(t, err)
+
+		aiAdapter := NewMockAI(t)
+		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
+		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
+		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
+		aiAdapter.On("GetDefaultSettings", ctx).Return(domainsettings.ScanSettings{}, nil).Once()
+		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{
+			Priority: domainsettings.PriorityMedium,
+		}, nil).Once()
+		aiAdapter.On("SetProjectSettings", ctx, projectID, mock.MatchedBy(func(settings *domainsettings.ScanSettings) bool {
+			return settings != nil &&
+				settings.ProjectName == "demo" &&
+				len(settings.Languages) == 1 && settings.Languages[0] == "Perl" &&
+				settings.WhiteBoxSettings.StaticCodeAnalysisEnabled &&
+				settings.WhiteBoxSettings.UseWeaknessDetection &&
+				settings.AutomatedAiTriageEnabled &&
+				settings.AutomatedAiTriageMinSeverity == "Medium" &&
+				settings.Priority == domainsettings.PriorityMedium
+		})).Return(nil).Once()
+
+		cliAdapter := NewMockCLI(t)
+		cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
+
+		uc, err := NewUseCase(aiAdapter, cliAdapter, cfg)
+		require.NoError(t, err)
+		require.NoError(t, uc.Execute(ctx, aiprojV113))
 	})
 }

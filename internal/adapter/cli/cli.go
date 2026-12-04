@@ -123,9 +123,9 @@ func (cli *Adapter) ShowReader(r io.Reader) error {
 func (cli *Adapter) ShowScans(ctx context.Context, scans []scan.Scan) {
 	log := logger.FromContext(ctx)
 
-	const format = "%-36s\t%-24s\t%s"
+	const format = "%-36s\t%-24s\t%-40s\t%-28s\t%s"
 
-	log.StdOutf(format, "ID", "DATE", "LABEL")
+	log.StdOutf(format, "ID", "DATE", "LABEL", "FULL_SCAN_REASON", "IMPORT_KIND")
 
 	for _, s := range scans {
 		date := ""
@@ -133,7 +133,7 @@ func (cli *Adapter) ShowScans(ctx context.Context, scans []scan.Scan) {
 			date = s.ScanDate.Format("2006-01-02 15:04:05")
 		}
 
-		log.StdOutf(format, s.Id, date, s.ScanLabel)
+		log.StdOutf(format, s.Id, date, s.ScanLabel, s.FullScanReason, s.ImportKind)
 	}
 }
 
@@ -161,6 +161,12 @@ func (cli *Adapter) ShowScanStatistic(ctx context.Context, statistic *statistic.
 		log.StdOutf("Scan duration: %s", statistic.ScanDuration)
 	}
 	log.StdOutf("Policy state: %s", statistic.PolicyState)
+	if statistic.FullScanReason != "" {
+		log.StdOutf("Full scan reason: %s", statistic.FullScanReason)
+	}
+	if statistic.ImportKind != "" {
+		log.StdOutf("Import kind: %s", statistic.ImportKind)
+	}
 }
 
 func (cli *Adapter) ShowScanAgents(ctx context.Context, agents []scanagent.ScanAgent) {

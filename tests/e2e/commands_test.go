@@ -53,13 +53,15 @@ func TestLeafCommandsOutsideSmoke(t *testing.T) {
 		t.Run("AIE_"+standName, func(t *testing.T) {
 			t.Parallel()
 
-			aiprojVersion, err := stand.ResolveAiprojVersion(standName)
-			require.NoError(t, err)
-
 			workDir := t.TempDir()
 			xdgConfig := filepath.Join(workDir, "xdg-config")
 			require.NoError(t, os.MkdirAll(xdgConfig, 0o755))
 			env := []string{"XDG_CONFIG_HOME=" + xdgConfig}
+
+			RequireStandServerVersion(t, aictlBin, stand, standName, env)
+
+			aiprojVersion, err := stand.ResolveAiprojVersion(standName)
+			require.NoError(t, err)
 
 			projectName := fmt.Sprintf("aictl-e2e-leaf-%s-%s", standName, uuid.NewString())
 			aiprojPath := filepath.Join(workDir, "aiproj.json")
@@ -76,10 +78,15 @@ func TestLeafCommandsOutsideSmoke(t *testing.T) {
 			})
 
 			run("set", "project", "settings", "-p", projectID, "-f", aiprojPath)
-			if standName == standOrder64 {
+			if isAIE64OrNewer(standName) {
 				aiprojOut := filepath.Join(workDir, "aiproj-after-set.json")
 				run("get", "project", "aiproj", "-p", projectID, "-o", aiprojOut)
-				AssertAiproj112Settings(t, aiprojOut)
+				switch {
+				case isAIE65(standName):
+					AssertAiproj113Settings(t, aiprojOut)
+				default:
+					AssertAiproj112Settings(t, aiprojOut)
+				}
 			}
 			branchID := run("create", "branch", "default", "-p", projectID, "--safe")
 			assertUUID(t, branchID)
@@ -167,7 +174,7 @@ func TestLeafCommandsOutsideSmoke(t *testing.T) {
 			}
 
 			// SCA feeds packages API exists only on AIE 6.3+
-			if standName == standOrder63 || standName == standOrder64 {
+			if isAIE63OrNewer(standName) {
 				commands = append(commands,
 					struct {
 						name string
@@ -184,12 +191,12 @@ func TestLeafCommandsOutsideSmoke(t *testing.T) {
 				"autocheck", "gitlab", "json", "markdown",
 				"nist", "oud4", "owasp", "owaspm", "pcidss", "plain", "sans", "sarif", "xml",
 			}
-			// json-v2 is supported on AIE 6.1+ only
-			if standName == standOrder61 || standName == standOrder62 || standName == standOrder63 || standName == standOrder64 {
+			// json-v2 CLI: native on 6.1–6.4; on 6.5+ maps to Json report
+			if isAIE61OrNewer(standName) {
 				reportTypes = append(reportTypes, "json-v2")
 			}
-			// XML template removed on AIE 6.1+ (including 6.4)
-			xmlExpectError := standName == standOrder61 || standName == standOrder62 || standName == standOrder63 || standName == standOrder64
+			// XML template removed on AIE 6.1+
+			xmlExpectError := isAIE61OrNewer(standName)
 			for _, rt := range reportTypes {
 				out := filepath.Join(reportsDir, rt+".out")
 				commands = append(commands, struct {
@@ -222,14 +229,34 @@ func TestLeafCommandsOutsideSmoke(t *testing.T) {
 					"get", "scan", "statistic", scanID, "-p", projectID, "--json", "--with-triage")
 
 				var all, triaged struct {
-					Total int32 `json:"total"`
-					High  int32 `json:"high"`
+					Total          int32  `json:"total"`
+					High           int32  `json:"high"`
+					FullScanReason string `json:"fullScanReason"`
+					ImportKind     string `json:"importKind"`
 				}
 				require.NoError(t, json.Unmarshal([]byte(rawAll), &all))
 				require.NoError(t, json.Unmarshal([]byte(rawTriaged), &triaged))
 				require.GreaterOrEqual(t, all.Total, triaged.Total)
 				require.GreaterOrEqual(t, all.High, triaged.High)
+				// fullScanReason / importKind are optional (empty for non-imported scans).
 			})
+
+			if isAIE65(standName) {
+				t.Run("get scans shows full scan reason and import kind columns", func(t *testing.T) {
+					out := RunAictl(t, aictlBin, stand, env, "get", "scans", "-b", branchID)
+					require.Contains(t, out, "FULL_SCAN_REASON")
+					require.Contains(t, out, "IMPORT_KIND")
+				})
+
+				t.Run("get scan report with-filters --mode-taint", func(t *testing.T) {
+					RunAictl(t, aictlBin, stand, env,
+						"get", "scan", "report", "with-filters", "sarif", scanID, "-p", projectID,
+						"-o", filepath.Join(reportsDir, "mode-taint.sarif"),
+						"--localization", "en",
+						"--mode-taint",
+					)
+				})
+			}
 
 			for _, c := range commands {
 				c := c
@@ -410,12 +437,16 @@ func uiLikeReportFilterFlags(standName string) []string {
 			"--scan-module", "SecretDetection",
 		)
 	}
-	// RaceConditionDetection / Asint exist on AIE ≥ 6.4 (aiproj 1.12)
-	if standName == standOrder64 {
+	// RaceConditionDetection / Asint exist on AIE ≥ 6.4 (aiproj 1.12+)
+	if isAIE64OrNewer(standName) {
 		flags = append(flags,
 			"--scan-module", "RaceConditionDetection",
 			"--scan-module", "Asint",
 		)
+	}
+	// mode-taint filter exists on AIE ≥ 6.5
+	if isAIE65(standName) {
+		flags = append(flags, "--mode-taint")
 	}
 	return flags
 }

@@ -45,6 +45,8 @@ func TestBasePipeline(t *testing.T) {
 		t.Run("AIE_"+standName, func(t *testing.T) {
 			t.Parallel()
 
+			RequireStandServerVersion(t, aictlBin, stand, standName, nil)
+
 			aiprojVersion, err := stand.ResolveAiprojVersion(standName)
 			require.NoError(t, err)
 

@@ -42,6 +42,7 @@ func addReportFilterFlags(cmd *cobra.Command) {
 	fs.Bool("mode-public-methods", false, "Include public-methods scan mode issues")
 	fs.Bool("mode-root-function", false, "Include root-function scan mode issues")
 	fs.Bool("mode-others", false, "Include other scan mode issues")
+	fs.Bool("mode-taint", false, "Include taint scan mode issues (AIE ≥ 6.5)")
 
 	fs.Bool("found-this-scan", false, "Include issues found in this scan")
 	fs.Bool("found-prev-scan", false, "Include issues found in a previous scan")
@@ -90,6 +91,7 @@ func buildReportFiltersFromFlags(cmd *cobra.Command) (report.Filters, error) {
 	setTrueIfChanged("mode-public-methods", &f.ModePublicMethods)
 	setTrueIfChanged("mode-root-function", &f.ModeRootFunction)
 	setTrueIfChanged("mode-others", &f.ModeOthers)
+	setTrueIfChanged("mode-taint", &f.ModeTaint)
 
 	setTrueIfChanged("found-this-scan", &f.FoundThisScan)
 	setTrueIfChanged("found-prev-scan", &f.FoundPrevScan)

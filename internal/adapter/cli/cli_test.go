@@ -130,10 +130,16 @@ func TestShowScans(t *testing.T) {
 	t.Run("table", func(t *testing.T) {
 		var out, errBuf bytes.Buffer
 		a := newTestAdapter(nil, nil)
+		scans[0].FullScanReason = scan.FullScanReasonSarifIsImported
+		scans[0].ImportKind = scan.ImportKindSarif
 		a.ShowScans(testCtx(&out, &errBuf), scans)
 		require.Contains(t, out.String(), id.String())
 		require.Contains(t, out.String(), "2024-01-02 03:04:05")
 		require.Contains(t, out.String(), "nightly")
+		require.Contains(t, out.String(), "FULL_SCAN_REASON")
+		require.Contains(t, out.String(), "IMPORT_KIND")
+		require.Contains(t, out.String(), string(scan.FullScanReasonSarifIsImported))
+		require.Contains(t, out.String(), string(scan.ImportKindSarif))
 	})
 
 	t.Run("quiet", func(t *testing.T) {
@@ -212,11 +218,14 @@ func TestShowScanStatistic(t *testing.T) {
 		Total: 10, High: 4, Medium: 3, Low: 2, Potential: 1,
 		FilesTotal: 100, FilesScanned: 80, UrlsTotal: 5, UrlsScanned: 3,
 		ScanDuration: "PT00H34M35.872S", PolicyState: "Confirmed",
+		FullScanReason: "SarifIsImported", ImportKind: "Sarif",
 	})
 	s := out.String()
 	require.Contains(t, s, "Total: 10")
 	require.Contains(t, s, "High: 4")
 	require.Contains(t, s, "Medium: 3")
+	require.Contains(t, s, "Full scan reason: SarifIsImported")
+	require.Contains(t, s, "Import kind: Sarif")
 	require.Contains(t, s, "Low: 2")
 	require.Contains(t, s, "Potential: 1")
 	require.Contains(t, s, "Files total: 100")

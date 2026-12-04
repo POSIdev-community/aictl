@@ -1384,7 +1384,7 @@ func (a *ClientAI63) CheckLicense(ctx context.Context) (*domainlicense.License, 
 		}
 	}
 
-	return common.LicenseFromAPI(languages, modules, modulesPresent), nil
+	return common.LicenseFromAPI(languages, modules, modulesPresent, nil), nil
 }
 
 func (a *ClientAI63) GetScanStatistic(ctx context.Context, projectId, scanResultId uuid.UUID) (*statistic.Statistic, error) {

@@ -98,11 +98,11 @@ func TestCheck_VersionMismatch(t *testing.T) {
 func TestCheck_UnsupportedSchemaVersion(t *testing.T) {
 	t.Parallel()
 
-	report, err := Check([]byte(`{"Version":"1.11"}`), "1.13")
+	report, err := Check([]byte(`{"Version":"1.11"}`), "1.14")
 	require.NoError(t, err)
 	require.False(t, report.OK)
 	require.Equal(t, FailureUnsupportedSchemaVersion, report.Kind)
-	require.Contains(t, report.HumanMessage(), `unsupported schema version "1.13"`)
+	require.Contains(t, report.HumanMessage(), `unsupported schema version "1.14"`)
 	require.Nil(t, report.ProjectName)
 	require.Nil(t, report.Languages)
 	require.Contains(t, issueMessages(report), errLanguagesRequired)

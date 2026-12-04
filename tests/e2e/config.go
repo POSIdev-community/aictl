@@ -20,9 +20,10 @@ const (
 	standOrder62         = "6.2"
 	standOrder63         = "6.3"
 	standOrder64         = "6.4"
+	standOrder65         = "6.5"
 )
 
-var standOrder = []string{standOrder53, standOrder54, standOrder60, standOrder61, standOrder62, standOrder63, standOrder64}
+var standOrder = []string{standOrder53, standOrder54, standOrder60, standOrder61, standOrder62, standOrder63, standOrder64, standOrder65}
 
 type Stand struct {
 	URL           string `yaml:"url"`
@@ -120,6 +121,8 @@ func (s Stand) ResolveAiprojVersion(standName string) (string, error) {
 		return "1.11", nil
 	case standOrder64:
 		return "1.12", nil
+	case standOrder65:
+		return "1.13", nil
 	default:
 		return "", fmt.Errorf("stand %q: aiproj_version is required", standName)
 	}
@@ -133,6 +136,26 @@ func isAIE5x(standName string) bool {
 	}
 
 	return strings.HasPrefix(v, "5.")
+}
+
+func isAIE64OrNewer(standName string) bool {
+	return standName == standOrder64 || standName == standOrder65
+}
+
+func isAIE65(standName string) bool {
+	return standName == standOrder65
+}
+
+func isAIE61OrNewer(standName string) bool {
+	return standName == standOrder61 ||
+		standName == standOrder62 ||
+		standName == standOrder63 ||
+		standName == standOrder64 ||
+		standName == standOrder65
+}
+
+func isAIE63OrNewer(standName string) bool {
+	return standName == standOrder63 || standName == standOrder64 || standName == standOrder65
 }
 
 func AiprojFixturePath(fixturesDir, aiprojVersion string) string {

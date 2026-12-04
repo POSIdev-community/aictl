@@ -28,6 +28,7 @@ type Filters struct {
 	ModePublicMethods *bool
 	ModeRootFunction  *bool
 	ModeOthers        *bool
+	ModeTaint         *bool
 
 	FoundThisScan *bool
 	FoundPrevScan *bool
@@ -71,6 +72,7 @@ var AllowedLanguages = []string{
 	"Kotlin",
 	"ObjectiveC",
 	"OneC",
+	"Perl",
 	"Php",
 	"Python",
 	"Ruby",
@@ -93,7 +95,7 @@ func (f Filters) HasAny() bool {
 	if f.StatusUndefined != nil || f.StatusConfirmed != nil || f.StatusConfirmedAuto != nil || f.StatusRejected != nil {
 		return true
 	}
-	if f.ModeEntryPoint != nil || f.ModePublicMethods != nil || f.ModeRootFunction != nil || f.ModeOthers != nil {
+	if f.ModeEntryPoint != nil || f.ModePublicMethods != nil || f.ModeRootFunction != nil || f.ModeOthers != nil || f.ModeTaint != nil {
 		return true
 	}
 	if f.FoundThisScan != nil || f.FoundPrevScan != nil {

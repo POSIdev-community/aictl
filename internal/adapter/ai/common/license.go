@@ -31,8 +31,12 @@ type LicensedModuleInput struct {
 }
 
 // LicenseFromAPI builds a domain License. modulesPresent distinguishes nil (legacy) from empty slice (new format).
-func LicenseFromAPI(languages []settings.Language, modules []LicensedModuleInput, modulesPresent bool) *domainlicense.License {
-	lic := &domainlicense.License{Languages: languages}
+// aiAssistantAuto is optional (AIE ≥ 6.5); nil means the field was absent.
+func LicenseFromAPI(languages []settings.Language, modules []LicensedModuleInput, modulesPresent bool, aiAssistantAuto *bool) *domainlicense.License {
+	lic := &domainlicense.License{
+		Languages:       languages,
+		AiAssistantAuto: aiAssistantAuto,
+	}
 	if !modulesPresent {
 		return lic
 	}

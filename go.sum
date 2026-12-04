@@ -1,5 +1,7 @@
 github.com/POSIdev-community/aiproj v0.2.3 h1:r0mOuVmwbr28pZGvw2JexiICJUuqdCFha0j+bGz7+XI=
 github.com/POSIdev-community/aiproj v0.2.3/go.mod h1:39PU5yvYgdV6h5ux3fbjGOgdw8pCMItmCG7ebRIV6q0=
+github.com/POSIdev-community/aiproj v0.3.0 h1:/h2BQDKK9yArKMTNaXyQ45H3b8vMt53y7coIvPolNH8=
+github.com/POSIdev-community/aiproj v0.3.0/go.mod h1:39PU5yvYgdV6h5ux3fbjGOgdw8pCMItmCG7ebRIV6q0=
 github.com/RaveNoX/go-jsoncommentstrip v1.0.0/go.mod h1:78ihd09MekBnJnxpICcwzCMzGrKSKYe4AqU6PDYYpjk=
 github.com/apapsch/go-jsonmerge/v2 v2.0.0 h1:axGnT1gRIfimI7gJifB699GoE/oq+F2MU7Dml6nw9rQ=
 github.com/apapsch/go-jsonmerge/v2 v2.0.0/go.mod h1:lvDnEdqiQrp0O42VQGgmlKpxL1AP2+08jFMw88y4klk=

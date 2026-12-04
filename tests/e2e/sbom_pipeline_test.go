@@ -43,7 +43,7 @@ func TestSbomPipeline(t *testing.T) {
 		t.Fatalf("SBOM fixture missing: %s — place an SBOM JSON file at tests/e2e/fixtures/sbom/sbom.json before running the SBOM pipeline", sbomFile)
 	}
 
-	sbomStands := []string{standOrder63, standOrder64}
+	sbomStands := []string{standOrder63, standOrder64, standOrder65}
 	ran := false
 	for _, standName := range sbomStands {
 		stand, ok := stands[standName]
@@ -54,6 +54,8 @@ func TestSbomPipeline(t *testing.T) {
 
 		t.Run("AIE_"+standName, func(t *testing.T) {
 			t.Parallel()
+
+			RequireStandServerVersion(t, aictlBin, stand, standName, nil)
 
 			workDir := t.TempDir()
 			projectName := fmt.Sprintf("aictl-e2e-sbom-%s-%s", standName, uuid.NewString())
@@ -79,6 +81,6 @@ func TestSbomPipeline(t *testing.T) {
 	}
 
 	if !ran {
-		t.Skip("e2e: neither stand 6.3 nor 6.4 configured")
+		t.Skip("e2e: neither stand 6.3, 6.4, nor 6.5 configured")
 	}
 }
