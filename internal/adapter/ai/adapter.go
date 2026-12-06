@@ -95,8 +95,8 @@ func (a *Adapter) GetScanAgents(ctx context.Context) ([]scanagent.ScanAgent, err
 	return a.activeClient.GetScanAgents(ctx)
 }
 
-func (a *Adapter) CreateBranch(ctx context.Context, projectId uuid.UUID, branchName, scanTargetPath string, exclusions gitignore.Exclusions, tempDir string) (*uuid.UUID, error) {
-	return a.activeClient.CreateBranch(ctx, projectId, branchName, scanTargetPath, exclusions, tempDir)
+func (a *Adapter) CreateBranch(ctx context.Context, projectId uuid.UUID, branchName, scanTargetPath string, filters gitignore.Filters, tempDir string) (*uuid.UUID, error) {
+	return a.activeClient.CreateBranch(ctx, projectId, branchName, scanTargetPath, filters, tempDir)
 }
 
 func (a *Adapter) CreateProject(ctx context.Context, projectName string, language settings.Language) (*uuid.UUID, error) {
@@ -246,8 +246,8 @@ func (a *Adapter) StopScan(ctx context.Context, scanResultId uuid.UUID) error {
 	return a.activeClient.StopScan(ctx, scanResultId)
 }
 
-func (a *Adapter) UpdateSources(ctx context.Context, projectId, branchId uuid.UUID, scanTargetPath string, exclusions gitignore.Exclusions, tempDir string) error {
-	return a.activeClient.UpdateSources(ctx, projectId, branchId, scanTargetPath, exclusions, tempDir)
+func (a *Adapter) UpdateSources(ctx context.Context, projectId, branchId uuid.UUID, scanTargetPath string, filters gitignore.Filters, tempDir string) error {
+	return a.activeClient.UpdateSources(ctx, projectId, branchId, scanTargetPath, filters, tempDir)
 }
 
 func (a *Adapter) GetVersion(ctx context.Context) (version.Version, error) {

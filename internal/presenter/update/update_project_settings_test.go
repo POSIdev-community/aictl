@@ -25,7 +25,7 @@ func (f *fakeUpdateProjectSettingsUC) Execute(_ context.Context, patch domainset
 
 type noopUpdateSourcesUC struct{}
 
-func (noopUpdateSourcesUC) Execute(context.Context, string, gitignore.Exclusions, string) error {
+func (noopUpdateSourcesUC) Execute(context.Context, string, gitignore.Filters, string) error {
 	return nil
 }
 

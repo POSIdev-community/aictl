@@ -24,15 +24,15 @@ func resetUpdateFlags() {
 type fakeUpdateSourcesUC struct {
 	called     int
 	sourcePath string
-	exclusions gitignore.Exclusions
+	filters    gitignore.Filters
 	tempDir    string
 	err        error
 	onCall     func()
 }
 
-func (f *fakeUpdateSourcesUC) Execute(_ context.Context, sourcePath string, exclusions gitignore.Exclusions, tempDir string) error {
+func (f *fakeUpdateSourcesUC) Execute(_ context.Context, sourcePath string, filters gitignore.Filters, tempDir string) error {
 	f.called++
-	f.sourcePath, f.exclusions, f.tempDir = sourcePath, exclusions, tempDir
+	f.sourcePath, f.filters, f.tempDir = sourcePath, filters, tempDir
 	if f.onCall != nil {
 		f.onCall()
 	}
@@ -78,7 +78,9 @@ func TestUpdateSourcesCmd(t *testing.T) {
 
 	srcDir := t.TempDir()
 	excludeFile := filepath.Join(srcDir, "ignore.txt")
+	includeFile := filepath.Join(srcDir, "include.txt")
 	require.NoError(t, os.WriteFile(excludeFile, []byte("*.tmp\n"), 0o644))
+	require.NoError(t, os.WriteFile(includeFile, []byte("*.go\n"), 0o644))
 	tempDir := t.TempDir()
 
 	t.Run("all_flags", func(t *testing.T) {
@@ -91,6 +93,8 @@ func TestUpdateSourcesCmd(t *testing.T) {
 			"sources", srcDir,
 			"-p", projectID.String(),
 			"-b", branchID.String(),
+			"-i", "*.go",
+			"--include-from", includeFile,
 			"-e", "*.log",
 			"--exclude-from", excludeFile,
 			"--temp-dir", tempDir,
@@ -98,8 +102,10 @@ func TestUpdateSourcesCmd(t *testing.T) {
 		require.Equal(t, 1, uc.called)
 		require.Equal(t, 0, lang.called)
 		require.Equal(t, srcDir, uc.sourcePath)
-		require.Equal(t, []string{"*.log"}, uc.exclusions.Patterns)
-		require.Equal(t, []string{excludeFile}, uc.exclusions.FromFiles)
+		require.Equal(t, []string{"*.go"}, uc.filters.Include.Patterns)
+		require.Equal(t, []string{includeFile}, uc.filters.Include.FromFiles)
+		require.Equal(t, []string{"*.log"}, uc.filters.Exclude.Patterns)
+		require.Equal(t, []string{excludeFile}, uc.filters.Exclude.FromFiles)
 		require.Equal(t, tempDir, uc.tempDir)
 		require.Equal(t, projectID, cfg.ProjectId())
 		require.Equal(t, branchID, cfg.BranchId())
@@ -178,5 +184,16 @@ func TestUpdateSourcesCmd(t *testing.T) {
 		require.Error(t, cmdtest.Execute(t, root.Command, "sources", "/no/such/path"))
 		require.Equal(t, 0, uc.called)
 		require.Equal(t, 0, lang.called)
+	})
+
+	t.Run("include_from_missing", func(t *testing.T) {
+		resetUpdateFlags()
+		uc := &fakeUpdateSourcesUC{}
+		lang := &fakeUpdateLanguagesUC{}
+		root := newUpdateSourcesRoot(t, cmdtest.MustCfgWithIDs(t, projectID, branchID), uc, lang)
+		err := cmdtest.Execute(t, root.Command, "sources", srcDir, "--include-from", "/no/such/include")
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "include-from")
+		require.Equal(t, 0, uc.called)
 	})
 }

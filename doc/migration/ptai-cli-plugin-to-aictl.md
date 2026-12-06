@@ -62,7 +62,7 @@ branch_id=$(aictl create branch default --safe)   # или get branches
 aictl ctx set -b "$branch_id"
 
 aictl update sources ./src --update-languages
-# excludes: -e / --exclude-from (gitignore; не Ant)
+# includes/excludes: -i / --include-from / -e / --exclude-from (gitignore; не Ant)
 
 # priority на проекте (если нужно):
 # aictl update project settings --priority High
@@ -82,7 +82,7 @@ aictl get scan report sarif "$scan_id" -o ./out/sarif.json
 | `-b` / `--branch-name` | `create branch` / `ctx -b` | Ветка создаётся, если нет |
 | `--scan-label` | `scan branch|project --scan-label` | |
 | `--output` | каталог для `-o` | Дефолт ptai: `.ptai` |
-| `-i` / `--includes` | staging dir или `update sources --include` | `--include` — **планируется**; сейчас — подготовить дерево файлов |
+| `-i` / `--includes` | `-i` / `--include` / `--include-from` | **gitignore**, не Ant; exclude применяется после include |
 | `-e` / `--excludes` | `-e` / `--exclude-from` | **gitignore**, не Ant |
 | `--use-default-excludes` | — | Эмулировать списком excludes |
 | `--fail-if-failed` | `scan check-policies --fail-on-policies-rejected` | |

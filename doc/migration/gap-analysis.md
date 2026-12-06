@@ -97,7 +97,7 @@ aictl get scan report sarif "$sid" -o out/sarif.json
 | Retry при занятой ветке | aisa `--retry` / `--retry-time` | Скрипт [`pipeline-with-retry.sh`](../../examples/pipeline-with-retry.sh); в CLI не добавлять, пока AIE не поддержит множественные сканы на разных ветках | Не планируется (скрипт) |
 | Raw / GIIF отчёты | ptai | Форматов нет в AIE | Не планируется |
 | Priority на `scan branch` / `scan project` | ptai | Задать нельзя при старте; `update project settings --priority` | Не планируется |
-| Include при upload | ptai `-i` | Достаточно excludes (`-e` / `--exclude-from`) | Не планируется |
+| Include при upload | ptai `-i` | `-i` / `--include` / `--include-from` (gitignore; не Ant) | Делаем |
 | Пакетная генерация отчётов | ptai `--report-json` | Несколько вызовов `get scan report` | Не планируется |
 | `get scan result` | удалено | — | Не для миграции |
 | Rich exit codes aisa (2…43) | aisa | Справочник в [aisa-to-aictl.md](aisa-to-aictl.md); схема aictl остаётся **0 / 1 / 2** | Не планируется |

@@ -18,13 +18,15 @@ type CmdUpdateSources struct {
 }
 
 type UseCaseUpdateSources interface {
-	Execute(ctx context.Context, sourcePath string, exclusions gitignore.Exclusions, tempDir string) error
+	Execute(ctx context.Context, sourcePath string, filters gitignore.Filters, tempDir string) error
 }
 
 func NewUpdateSourcesCmd(cfg *config.Config, uc UseCaseUpdateSources, ucLanguages UseCaseUpdateProjectLanguages) CmdUpdateSources {
 
 	var (
 		path             string
+		includeFlags     []string
+		includeFromFlags []string
 		excludeFlags     []string
 		excludeFromFlags []string
 		tempDir          string
@@ -34,10 +36,10 @@ func NewUpdateSourcesCmd(cfg *config.Config, uc UseCaseUpdateSources, ucLanguage
 	cmd := &cobra.Command{
 		Use:   "sources <path>",
 		Short: "Update sources",
-		Long:  `Upload or update sources for a project/branch with optional gitignore-style exclusions. Optionally recalculate project languages (--update-languages). Project and branch ids come from context or -p/-b.`,
+		Long:  `Upload or update sources for a project/branch with optional gitignore-style include/exclude filters. Optionally recalculate project languages (--update-languages). Project and branch ids come from context or -p/-b.`,
 		Example: `  aictl update sources ./src -p <project-id> -b <branch-id>
   aictl update sources ./src --update-languages
-  aictl update sources ./src -e '*.tmp' --exclude-from .aictlignore`,
+  aictl update sources ./src -i '*.go' -e '*_test.go' --exclude-from .aictlignore`,
 		Args: cobra.ExactArgs(1),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 
@@ -58,6 +60,15 @@ func NewUpdateSourcesCmd(cfg *config.Config, uc UseCaseUpdateSources, ucLanguage
 
 			if !fshelper.PathExists(path) {
 				return validation.NewError("path does not exist")
+			}
+
+			for _, includeFrom := range includeFromFlags {
+				if !fshelper.PathExists(includeFrom) {
+					return validation.NewError(fmt.Sprintf("include-from path '%s' does not exist", includeFrom))
+				}
+				if !fshelper.IsFile(includeFrom) {
+					return validation.NewError(fmt.Sprintf("include-from path '%s' is not a file", includeFrom))
+				}
 			}
 
 			for _, excludeFrom := range excludeFromFlags {
@@ -83,12 +94,18 @@ func NewUpdateSourcesCmd(cfg *config.Config, uc UseCaseUpdateSources, ucLanguage
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 
-			exclusions := gitignore.Exclusions{
-				Patterns:  excludeFlags,
-				FromFiles: excludeFromFlags,
+			filters := gitignore.Filters{
+				Include: gitignore.Exclusions{
+					Patterns:  includeFlags,
+					FromFiles: includeFromFlags,
+				},
+				Exclude: gitignore.Exclusions{
+					Patterns:  excludeFlags,
+					FromFiles: excludeFromFlags,
+				},
 			}
 
-			if err := uc.Execute(ctx, path, exclusions, tempDir); err != nil {
+			if err := uc.Execute(ctx, path, filters, tempDir); err != nil {
 				cmd.SilenceUsage = true
 
 				return fmt.Errorf("'update sources' usecase call: %w", err)
@@ -108,6 +125,8 @@ func NewUpdateSourcesCmd(cfg *config.Config, uc UseCaseUpdateSources, ucLanguage
 
 	cmd.Flags().StringVarP(&projectIdFlag, "project-id", "p", "", "Project id (overrides context)")
 	cmd.Flags().StringVarP(&branchIdFlag, "branch-id", "b", "", "Branch id (overrides context)")
+	cmd.Flags().StringArrayVarP(&includeFlags, "include", "i", nil, "Include path (gitignore pattern); repeatable")
+	cmd.Flags().StringArrayVar(&includeFromFlags, "include-from", nil, "File with gitignore-style include patterns")
 	cmd.Flags().StringArrayVarP(&excludeFlags, "exclude", "e", nil, "Exclude path (gitignore pattern); repeatable")
 	cmd.Flags().StringArrayVar(&excludeFromFlags, "exclude-from", nil, "File with gitignore-style exclude patterns")
 	cmd.Flags().StringVar(&tempDir, "temp-dir", "", "Directory for temporary zip when packing sources")

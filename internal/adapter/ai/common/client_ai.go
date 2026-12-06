@@ -32,7 +32,7 @@ type ClientAi interface {
 	SetProjectExclusions(ctx context.Context, projectId uuid.UUID, exclusions string) error
 	UpdateProjectLanguages(ctx context.Context, projectId uuid.UUID) error
 	GetScanAgents(ctx context.Context) ([]scanagent.ScanAgent, error)
-	CreateBranch(ctx context.Context, projectId uuid.UUID, branchName, scanTargetPath string, exclusions gitignore.Exclusions, tempDir string) (*uuid.UUID, error)
+	CreateBranch(ctx context.Context, projectId uuid.UUID, branchName, scanTargetPath string, filters gitignore.Filters, tempDir string) (*uuid.UUID, error)
 	CreateProject(ctx context.Context, projectName string, language settings.Language) (*uuid.UUID, error)
 	CreateSbomProject(ctx context.Context, projectName string) (*uuid.UUID, error)
 	DeleteProject(ctx context.Context, projectId uuid.UUID) error
@@ -69,7 +69,7 @@ type ClientAi interface {
 	StartScanBranch(ctx context.Context, branchId uuid.UUID, scanLabel string, scanType scantype.Type) (uuid.UUID, error)
 	StartScanProject(ctx context.Context, projectId uuid.UUID, scanLabel string, scanType scantype.Type) (uuid.UUID, error)
 	StopScan(ctx context.Context, scanResultId uuid.UUID) error
-	UpdateSources(ctx context.Context, projectId, branchId uuid.UUID, scanTargetPath string, exclusions gitignore.Exclusions, tempDir string) error
+	UpdateSources(ctx context.Context, projectId, branchId uuid.UUID, scanTargetPath string, filters gitignore.Filters, tempDir string) error
 	GetHealthcheck(ctx context.Context) (bool, error)
 	// CheckLicense validates IsValid and returns the mapped license for caching.
 	CheckLicense(ctx context.Context) (*license.License, error)

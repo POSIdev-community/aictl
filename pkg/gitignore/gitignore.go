@@ -15,6 +15,23 @@ type Exclusions struct {
 	FromFiles []string
 }
 
+// IsEmpty reports whether there are no patterns and no pattern files.
+func (e Exclusions) IsEmpty() bool {
+	return len(e.Patterns) == 0 && len(e.FromFiles) == 0
+}
+
+// Filters holds include/exclude rule sets for packing sources.
+// When Include is empty, all files are candidates; Exclude is always applied.
+type Filters struct {
+	Include Exclusions
+	Exclude Exclusions
+}
+
+// IsEmpty reports whether neither include nor exclude rules are set.
+func (f Filters) IsEmpty() bool {
+	return f.Include.IsEmpty() && f.Exclude.IsEmpty()
+}
+
 type Matcher struct {
 	ignoring ignore.GitIgnore
 }

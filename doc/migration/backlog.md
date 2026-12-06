@@ -87,7 +87,7 @@
 - Retry при занятой ветке в CLI — скрипт [`pipeline-with-retry.sh`](../../examples/pipeline-with-retry.sh), пока AIE не поддержит множественные сканы на разных ветках
 - `get scan report raw` / `giif` — форматов нет в AIE
 - `--priority` на `scan branch` / `scan project` — нельзя; есть `update project settings --priority`
-- `update sources --include` — достаточно `-e` / `--exclude-from`
+- ~~`update sources --include`~~ — **делаем**: `-i` / `--include` / `--include-from` (+ `create branch`)
 - `get scan reports -f` — отдельные `get scan report …`
 
 ---

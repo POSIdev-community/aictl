@@ -4,6 +4,7 @@ package e2e
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -13,29 +14,35 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// aictlResult is stdout/stderr from one aictl invocation.
+type aictlResult struct {
+	Stdout string
+	Stderr string
+}
+
 // RunAictl runs aictl with stand connection flags (-u/-t/--tls-skip) and requires exit 0.
 // Connection flags are inserted after the first argument (create|get|scan|set|update|delete),
 // matching run-pipeline.sh.
 func RunAictl(t *testing.T, bin string, stand Stand, env []string, args ...string) string {
 	t.Helper()
 
-	stdout, err := runAictl(t, bin, stand, env, args...)
-	require.NoError(t, err, "aictl %s", strings.Join(args, " "))
+	res, err := runAictl(t, bin, stand, env, args...)
+	require.NoError(t, err, "aictl %s\nstderr:\n%s", strings.Join(args, " "), res.Stderr)
 
-	return stdout
+	return res.Stdout
 }
 
 // RunAictlNoConn runs aictl without injecting connection flags (for ctx commands).
 func RunAictlNoConn(t *testing.T, bin string, env []string, args ...string) string {
 	t.Helper()
 
-	stdout, err := runAictlArgs(t, bin, env, args...)
-	require.NoError(t, err, "aictl %s", strings.Join(args, " "))
+	res, err := runAictlArgs(t, bin, env, args...)
+	require.NoError(t, err, "aictl %s\nstderr:\n%s", strings.Join(args, " "), res.Stderr)
 
-	return stdout
+	return res.Stdout
 }
 
-func runAictl(t *testing.T, bin string, stand Stand, env []string, args ...string) (string, error) {
+func runAictl(t *testing.T, bin string, stand Stand, env []string, args ...string) (aictlResult, error) {
 	t.Helper()
 
 	require.NotEmpty(t, args, "aictl args")
@@ -49,21 +56,25 @@ func runAictl(t *testing.T, bin string, stand Stand, env []string, args ...strin
 	return runAictlArgs(t, bin, env, fullArgs...)
 }
 
-func runAictlArgs(t *testing.T, bin string, env []string, args ...string) (string, error) {
+func runAictlArgs(t *testing.T, bin string, env []string, args ...string) (aictlResult, error) {
 	t.Helper()
 
 	cmd := exec.Command(bin, args...)
 	cmd.Env = append(os.Environ(), env...)
 
 	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	logWriter := &testLogWriter{t: t}
 	cmd.Stdout = &stdoutTee{buf: &stdout, log: logWriter}
-	cmd.Stderr = logWriter
+	cmd.Stderr = io.MultiWriter(&stderr, logWriter)
 
 	err := cmd.Run()
 	logWriter.Flush()
 
-	return strings.TrimSpace(stdout.String()), err
+	return aictlResult{
+		Stdout: strings.TrimSpace(stdout.String()),
+		Stderr: strings.TrimSpace(stderr.String()),
+	}, err
 }
 
 type stdoutTee struct {
@@ -78,7 +89,7 @@ func (t *stdoutTee) Write(p []byte) (int, error) {
 	}
 	_, _ = t.log.Write(p)
 
-	return n, nil
+	return n, err
 }
 
 // testLogWriter streams command output into t.Log line by line.

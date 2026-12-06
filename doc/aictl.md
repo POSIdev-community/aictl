@@ -618,6 +618,8 @@ aictl create branch default --safe
   -e, --exclude stringArray        исключить путь (gitignore); можно повторять
       --exclude-from stringArray   файл с исключениями в стиле gitignore
   -h, --help                       справка
+  -i, --include stringArray        включить путь (gitignore); можно повторять
+      --include-from stringArray   файл с включениями в стиле gitignore
   -p, --project-id string          id проекта (переопределяет context)
   -s, --scan-target string         путь к исходникам для упаковки и загрузки
       --temp-dir string            каталог для временного zip при упаковке исходников
@@ -2444,7 +2446,7 @@ aictl update sources <path> [--update-languages] [flags]
 
 ```bash
 aictl update sources ./src --update-languages
-aictl update sources ./src -e '**/test/**' --update-languages
+aictl update sources ./src -i '*.go' -e '*_test.go' --update-languages
 ```
 
 **Флаги:**
@@ -2454,6 +2456,8 @@ aictl update sources ./src -e '**/test/**' --update-languages
   -e, --exclude stringArray        исключить путь (gitignore); можно повторять
       --exclude-from stringArray   файл с исключениями в стиле gitignore
   -h, --help                       справка
+  -i, --include stringArray        включить путь (gitignore); можно повторять
+      --include-from stringArray   файл с включениями в стиле gitignore
   -p, --project-id string          id проекта (переопределяет context)
       --temp-dir string            каталог для временного zip при упаковке исходников
       --update-languages           пересчитать языки проекта после загрузки

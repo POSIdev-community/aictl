@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/POSIdev-community/aictl/internal/core/domain/validation"
 	"github.com/POSIdev-community/aictl/pkg/gitignore"
 	"github.com/POSIdev-community/aictl/pkg/logger"
 )
@@ -168,26 +169,36 @@ func (mrc *multipartReadCloser) Close() error {
 	return mrc.file.Close()
 }
 
-func PrepareArchive(ctx context.Context, sourcePath string, exclusions gitignore.Exclusions, tempDir string) (archivePath string, err error) {
-	// Проверяем существование пути
+func PrepareArchive(ctx context.Context, sourcePath string, filters gitignore.Filters, tempDir string) (archivePath string, err error) {
 	info, err := os.Stat(sourcePath)
 	if err != nil {
 		return "", fmt.Errorf("get file info: %w", err)
 	}
 
-	matcher, err := gitignore.NewMatcher(exclusions)
+	if !info.IsDir() {
+		if !filters.IsEmpty() {
+			_, _ = fmt.Fprintln(os.Stderr, "Warning: include/exclude filters are ignored for a pre-built zip or a single file")
+		}
+
+		if strings.HasSuffix(strings.ToLower(sourcePath), ".zip") {
+			return sourcePath, nil
+		}
+	}
+
+	includeMatcher, err := gitignore.NewMatcher(filters.Include)
+	if err != nil {
+		return "", fmt.Errorf("compile include patterns: %w", err)
+	}
+
+	excludeMatcher, err := gitignore.NewMatcher(filters.Exclude)
 	if err != nil {
 		return "", fmt.Errorf("compile exclude patterns: %w", err)
 	}
 
-	// Если это ZIP архив - возвращаем путь как есть
-	if !info.IsDir() && strings.HasSuffix(strings.ToLower(sourcePath), ".zip") {
-		return sourcePath, nil
-	}
+	includeActive := !filters.Include.IsEmpty()
 
 	logger.FromContext(ctx).StdErrf("preparing sources")
 
-	// Создаем временный файл для архива
 	var tmpFile *os.File
 	if tempDir != "" {
 		tmpFile, err = os.CreateTemp(tempDir, "archive_*.zip")
@@ -203,15 +214,12 @@ func PrepareArchive(ctx context.Context, sourcePath string, exclusions gitignore
 
 	archivePath = tmpFile.Name()
 
-	// Создаем ZIP архив
 	zipWriter := zip.NewWriter(tmpFile)
 	defer func() {
 		_ = zipWriter.Close()
 	}()
 
-	// Функция для добавления файла в архив
 	addFileToZip := func(filePath string, info os.FileInfo) error {
-		// Открываем файл
 		file, err := os.Open(filePath)
 		if err != nil {
 			return err
@@ -220,45 +228,35 @@ func PrepareArchive(ctx context.Context, sourcePath string, exclusions gitignore
 			_ = file.Close()
 		}()
 
-		// Создаем заголовок файла в архиве
 		header, err := zip.FileInfoHeader(info)
 		if err != nil {
 			return err
 		}
 
-		// Устанавливаем метод сжатия
 		header.Method = zip.Deflate
 
-		// Получаем относительный путь для архива
 		relPath, err := filepath.Rel(sourcePath, filePath)
 		if err != nil {
-			// Если не получается получить относительный путь, используем полный путь
 			relPath = filePath
 		}
 
-		// Заменяем разделители пути на Unix-style для совместимости
 		header.Name = filepath.ToSlash(relPath)
 
-		// Создаем запись в архиве
 		writer, err := zipWriter.CreateHeader(header)
 		if err != nil {
 			return err
 		}
 
-		// Копируем содержимое файла в архив
 		_, err = io.Copy(writer, file)
 		return err
 	}
 
-	// Функция для добавления директории в архив (пустой)
 	addDirToZip := func(dirPath string, info os.FileInfo) error {
-		// Получаем относительный путь для архива
 		relPath, err := filepath.Rel(sourcePath, dirPath)
 		if err != nil {
 			relPath = dirPath
 		}
 
-		// Создаем запись директории (добавляем trailing slash)
 		header := &zip.FileHeader{
 			Name:     filepath.ToSlash(relPath) + "/",
 			Method:   zip.Deflate,
@@ -269,14 +267,14 @@ func PrepareArchive(ctx context.Context, sourcePath string, exclusions gitignore
 		return err
 	}
 
+	fileCount := 0
+
 	if info.IsDir() {
-		// Обрабатываем директорию рекурсивно
 		err = filepath.WalkDir(sourcePath, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
 
-			// Пропускаем корневую директорию
 			if path == sourcePath {
 				return nil
 			}
@@ -286,7 +284,7 @@ func PrepareArchive(ctx context.Context, sourcePath string, exclusions gitignore
 				relPath = path
 			}
 
-			if matcher.Match(relPath, d.IsDir()) {
+			if excludeMatcher.Match(relPath, d.IsDir()) {
 				if d.IsDir() {
 					return filepath.SkipDir
 				}
@@ -295,6 +293,10 @@ func PrepareArchive(ctx context.Context, sourcePath string, exclusions gitignore
 			}
 
 			if d.IsDir() {
+				if includeActive {
+					return nil
+				}
+
 				info, err := d.Info()
 				if err != nil {
 					return err
@@ -303,18 +305,25 @@ func PrepareArchive(ctx context.Context, sourcePath string, exclusions gitignore
 			}
 
 			if d.Type().IsRegular() {
+				if includeActive && !includeMatcher.Match(relPath, false) {
+					return nil
+				}
+
 				info, err := d.Info()
 				if err != nil {
 					return err
 				}
-				return addFileToZip(path, info)
+				if err := addFileToZip(path, info); err != nil {
+					return err
+				}
+				fileCount++
 			}
 
 			return nil
 		})
 
 		if err != nil {
-			_ = os.Remove(archivePath) // Удаляем временный файл в случае ошибки
+			_ = os.Remove(archivePath)
 			return "", fmt.Errorf("walk directory: %w", err)
 		}
 	} else {
@@ -346,12 +355,20 @@ func PrepareArchive(ctx context.Context, sourcePath string, exclusions gitignore
 			_ = os.Remove(archivePath)
 			return "", err
 		}
+		fileCount++
 	}
 
-	// Закрываем writer чтобы записать все данные
 	if err := zipWriter.Close(); err != nil {
 		_ = os.Remove(archivePath)
 		return "", fmt.Errorf("failed to close zip writer: %w", err)
+	}
+
+	if fileCount == 0 {
+		_ = os.Remove(archivePath)
+		if filters.IsEmpty() {
+			return "", validation.NewError("no files to archive")
+		}
+		return "", validation.NewError("no files to archive after applying include/exclude filters")
 	}
 
 	return archivePath, nil

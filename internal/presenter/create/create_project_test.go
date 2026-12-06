@@ -27,7 +27,7 @@ func (f *fakeCreateProjectUC) Execute(_ context.Context, projectName string, saf
 
 type noopCreateBranchUC struct{}
 
-func (noopCreateBranchUC) Execute(context.Context, *config.Config, string, string, bool, gitignore.Exclusions, string) error {
+func (noopCreateBranchUC) Execute(context.Context, *config.Config, string, string, bool, gitignore.Filters, string) error {
 	return nil
 }
 

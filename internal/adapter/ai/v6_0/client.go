@@ -350,7 +350,7 @@ func (a *ClientAI60) SetProjectSettings(ctx context.Context, projectId uuid.UUID
 	return nil
 }
 
-func (a *ClientAI60) CreateBranch(ctx context.Context, projectId uuid.UUID, branchName, scanTargetPath string, exclusions gitignore.Exclusions, tempDir string) (*uuid.UUID, error) {
+func (a *ClientAI60) CreateBranch(ctx context.Context, projectId uuid.UUID, branchName, scanTargetPath string, filters gitignore.Filters, tempDir string) (*uuid.UUID, error) {
 	useStubSources := scanTargetPath == ""
 	if useStubSources {
 		var err error
@@ -360,7 +360,7 @@ func (a *ClientAI60) CreateBranch(ctx context.Context, projectId uuid.UUID, bran
 		}
 	}
 
-	archivePath, err := common.PrepareArchive(ctx, scanTargetPath, exclusions, tempDir)
+	archivePath, err := common.PrepareArchive(ctx, scanTargetPath, filters, tempDir)
 	if archivePath != scanTargetPath {
 		defer func() {
 			_ = os.Remove(archivePath)
@@ -1258,10 +1258,10 @@ func (a *ClientAI60) resolveScanResultId(ctx context.Context, id uuid.UUID) (uui
 	return uuid.Nil, false
 }
 
-func (a *ClientAI60) UpdateSources(ctx context.Context, projectId, branchId uuid.UUID, scanTargetPath string, exclusions gitignore.Exclusions, tempDir string) error {
+func (a *ClientAI60) UpdateSources(ctx context.Context, projectId, branchId uuid.UUID, scanTargetPath string, filters gitignore.Filters, tempDir string) error {
 	log := logger.FromContext(ctx)
 
-	archivePath, err := common.PrepareArchive(ctx, scanTargetPath, exclusions, tempDir)
+	archivePath, err := common.PrepareArchive(ctx, scanTargetPath, filters, tempDir)
 	if archivePath != scanTargetPath {
 		defer func() {
 			_ = os.Remove(archivePath)
