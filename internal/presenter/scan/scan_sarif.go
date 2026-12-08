@@ -3,6 +3,7 @@ package scan
 import (
 	"context"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/google/uuid"
@@ -64,6 +65,11 @@ Project id comes from context or -p. Without -b the server picks or creates the 
 
 			if !fshelper.IsFile(path) {
 				return validation.NewError("path is not a file")
+			}
+
+			// The shared upload helper would fail on an empty file with a misleading "archive is empty".
+			if info, err := os.Stat(path); err == nil && info.Size() == 0 {
+				return validation.NewError("sarif file is empty")
 			}
 
 			return nil
