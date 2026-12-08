@@ -36,7 +36,7 @@ func NewUpdateSourcesCmd(cfg *config.Config, uc UseCaseUpdateSources, ucLanguage
 	cmd := &cobra.Command{
 		Use:   "sources <path>",
 		Short: "Update sources",
-		Long:  `Upload or update sources for a project/branch with optional gitignore-style include/exclude filters. Optionally recalculate project languages (--update-languages). Project and branch ids come from context or -p/-b.`,
+		Long:  `Upload or update sources for a project/branch with optional gitignore-style include/exclude filters. Optionally recalculate project languages (--update-languages). Project and branch ids come from context or -p/-b. Refuses upload with SCAN_ALREADY_SCHEDULED when the target branch already has a queued or active scan.`,
 		Example: `  aictl update sources ./src -p <project-id> -b <branch-id>
   aictl update sources ./src --update-languages
   aictl update sources ./src -i '*.go' -e '*_test.go' --exclude-from .aictlignore`,

@@ -88,7 +88,7 @@ Presenter **не** импортирует adapter напрямую — толь�
 | `cmd` | `application`, `pkg_lib` |
 | `pkg_clientai` | только `pkg_clientai` |
 | `pkg_lib` | только `pkg_lib` (`logger`, `fshelper`, `gitignore`, `metric`, `version`) |
-| `tests` | `tests`, `adapter`, `apperror`, `domain`, `pkg_lib` |
+| `tests` | `tests`, `adapter`, `apperror`, `core`, `domain`, `pkg_lib` |
 
 **Критично для агентов:**
 

@@ -99,5 +99,6 @@ deps:
       - tests
       - adapter
       - apperror
+      - core
       - domain
       - pkg_lib

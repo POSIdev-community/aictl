@@ -4,7 +4,7 @@ Update sources
 
 ### Synopsis
 
-Upload or update sources for a project/branch with optional gitignore-style include/exclude filters. Optionally recalculate project languages (--update-languages). Project and branch ids come from context or -p/-b.
+Upload or update sources for a project/branch with optional gitignore-style include/exclude filters. Optionally recalculate project languages (--update-languages). Project and branch ids come from context or -p/-b. Refuses upload with SCAN_ALREADY_SCHEDULED when the target branch already has a queued or active scan.
 
 ```
 aictl update sources <path> [flags]

@@ -32,6 +32,20 @@ func RunAictl(t *testing.T, bin string, stand Stand, env []string, args ...strin
 	return res.Stdout
 }
 
+// RunAictlExpectExit runs aictl with connection flags and requires the given process exit code.
+func RunAictlExpectExit(t *testing.T, bin string, stand Stand, env []string, wantExit int, args ...string) aictlResult {
+	t.Helper()
+
+	res, err := runAictl(t, bin, stand, env, args...)
+	require.Error(t, err, "aictl %s: expected exit %d, got success\nstderr:\n%s", strings.Join(args, " "), wantExit, res.Stderr)
+
+	var exitErr *exec.ExitError
+	require.ErrorAs(t, err, &exitErr, "aictl %s: expected ExitError, got %T (%v)", strings.Join(args, " "), err, err)
+	require.Equal(t, wantExit, exitErr.ExitCode(), "aictl %s\nstderr:\n%s", strings.Join(args, " "), res.Stderr)
+
+	return res
+}
+
 // RunAictlNoConn runs aictl without injecting connection flags (for ctx commands).
 func RunAictlNoConn(t *testing.T, bin string, env []string, args ...string) string {
 	t.Helper()

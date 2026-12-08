@@ -30,6 +30,12 @@ func TestMapExitCode_LicenseCheckFailure(t *testing.T) {
 				fmt.Errorf("ai check license: %w", apperror.NewServerError(http.StatusInternalServerError, "")))),
 			wantCode: ExitCodeAPI,
 		},
+		{
+			name: "scan_already_scheduled",
+			err: fmt.Errorf("'update sources' usecase call: %w",
+				apperror.NewBadRequestApiErrorModelError("SCAN_ALREADY_SCHEDULED", nil)),
+			wantCode: ExitCodeAPI,
+		},
 	}
 
 	for _, tt := range tests {
