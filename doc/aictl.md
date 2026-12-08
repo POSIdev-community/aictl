@@ -2728,6 +2728,32 @@ aictl scan sbom -p <project-id> --scan-label nightly
       --scan-label string   метка скана (до 40 символов)
 ```
 
+### `aictl scan sarif`
+
+Импортировать SARIF 2.1.0 отчёт внешнего анализатора в проект как отдельный скан (AIE ≥ 6.5). Печатает id скана; импорт асинхронный — дождаться результата через `aictl scan await`.
+Без `-b` ветку-приёмник выбирает или создаёт сервер; ветка из context не используется. Формат проверяет сервер: некорректный отчёт отклоняется кодом ошибки (`SARIF_INVALID_JSON`, `SARIF_SCHEMA_MISMATCH`, …), скан не создаётся. Предупреждения (`SARIF_NO_IDENTITY_FIELDS`, `SARIF_RESULTS_SKIPPED`) печатаются в stderr.
+
+**Usage:**
+
+```
+aictl scan sarif <path> [flags]
+```
+
+**Пример:**
+
+```bash
+scan_id=$(aictl scan sarif ./report.sarif -p <project-id>)
+aictl scan await "$scan_id" -p <project-id>
+```
+
+**Флаги:**
+
+```
+  -b, --branch-id string    id ветки-приёмника (по умолчанию выбирает сервер)
+  -h, --help                справка
+  -p, --project-id string   id проекта (переопределяет context)
+```
+
 ### `aictl scan start` (deprecated)
 
 **Deprecated:** используйте `aictl scan branch` / `aictl scan project`. Команды `scan start *` сохранены для совместимости, скрыты из shell-автодополнения и help родителя; при вызове печатается предупреждение.

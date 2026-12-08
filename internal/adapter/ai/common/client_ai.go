@@ -42,6 +42,8 @@ type ClientAi interface {
 	GetProjects(ctx context.Context) ([]project.Project, error)
 	GetProject(ctx context.Context, projectId uuid.UUID) (*project.Project, error)
 	UpdateSbom(ctx context.Context, projectId uuid.UUID, sbomPath string) error
+	// ImportSarif uploads a SARIF report; uuid.Nil branchId lets the server pick the branch.
+	ImportSarif(ctx context.Context, projectId, branchId uuid.UUID, sarifPath string) (scan.SarifImportResult, error)
 	UpdateScaFeeds(ctx context.Context, path, version string) error
 	GetScaFeeds(ctx context.Context, statuses []scafeeds.Status) ([]scafeeds.Package, error)
 	DownloadScaFeeds(ctx context.Context, version string) (io.ReadCloser, string, error)

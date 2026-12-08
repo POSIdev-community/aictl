@@ -24,6 +24,7 @@ func NewScanCmd(
 	cmdScanBranch CmdScanBranch,
 	cmdScanProject CmdScanProject,
 	cmdScanSbom CmdScanSbom,
+	cmdScanSarif CmdScanSarif,
 	cmdScanStart CmdScanStart,
 	cmdScanStop CmdScanStop) *CmdScan {
 
@@ -39,6 +40,7 @@ func NewScanCmd(
 	cmd.AddCommand(cmdScanBranch.Command)
 	cmd.AddCommand(cmdScanProject.Command)
 	cmd.AddCommand(cmdScanSbom.Command)
+	cmd.AddCommand(cmdScanSarif.Command)
 	cmd.AddCommand(cmdScanStart.Command)
 	cmd.AddCommand(cmdScanStop.Command)
 

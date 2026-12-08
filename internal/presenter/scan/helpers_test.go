@@ -58,6 +58,7 @@ func buildScanRoot(
 		NewScanBranchCmd(cfg, startBranch),
 		NewScanProjectCmd(cfg, startProject),
 		NewScanSbomCmd(cfg, noopScanSbomUC{}),
+		NewScanSarifCmd(cfg, noopScanSarifUC{}),
 		start,
 		NewScanStopCmd(stop),
 	)
@@ -66,6 +67,10 @@ func buildScanRoot(
 type noopScanSbomUC struct{}
 
 func (noopScanSbomUC) Execute(context.Context, string) error { return nil }
+
+type noopScanSarifUC struct{}
+
+func (noopScanSarifUC) Execute(context.Context, string, uuid.UUID) error { return nil }
 
 func mustScanCfg(t *testing.T) *config.Config {
 	t.Helper()

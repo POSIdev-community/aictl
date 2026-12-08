@@ -135,6 +135,10 @@ func (a *Adapter) UpdateSbom(ctx context.Context, projectId uuid.UUID, sbomPath 
 	return a.activeClient.UpdateSbom(ctx, projectId, sbomPath)
 }
 
+func (a *Adapter) ImportSarif(ctx context.Context, projectId, branchId uuid.UUID, sarifPath string) (scan.SarifImportResult, error) {
+	return a.activeClient.ImportSarif(ctx, projectId, branchId, sarifPath)
+}
+
 func (a *Adapter) UpdateScaFeeds(ctx context.Context, path, version string) error {
 	return a.activeClient.UpdateScaFeeds(ctx, path, version)
 }
