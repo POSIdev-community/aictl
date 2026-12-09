@@ -9,7 +9,7 @@ Read and write the local aictl context (URI, token, TLS skip, project/branch ids
 ### Options
 
 ```
-  -h, --help   help for ctx
+  -h, --help[=true|false]   help for ctx
 ```
 
 ### SEE ALSO

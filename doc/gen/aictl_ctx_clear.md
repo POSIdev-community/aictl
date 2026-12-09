@@ -20,8 +20,8 @@ aictl ctx clear [flags]
 ### Options
 
 ```
-  -h, --help   help for clear
-  -y, --yes    Skip confirmation prompt
+  -h, --help[=true|false]   help for clear
+  -y, --yes[=true|false]    Skip confirmation prompt
 ```
 
 ### SEE ALSO

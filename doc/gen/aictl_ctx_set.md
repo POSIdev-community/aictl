@@ -22,14 +22,14 @@ aictl ctx set [flags]
 ### Options
 
 ```
-  -b, --branch-id string    Default branch id
-      --cacert string       Path to PEM file with CA certificate(s) to trust (appended to system roots)
-  -h, --help                help for set
-      --no-tls-skip         Require TLS certificate verification
-  -p, --project-id string   Default project id
-      --tls-skip            Skip TLS certificate verification
-  -t, --token string        AI server access token
-  -u, --uri string          AI server URI
+  -b, --branch-id string           Default branch id
+      --cacert string              Path to PEM file with CA certificate(s) to trust (appended to system roots)
+  -h, --help[=true|false]          help for set
+      --no-tls-skip[=true|false]   Require TLS certificate verification
+  -p, --project-id string          Default project id
+      --tls-skip[=true|false]      Skip TLS certificate verification
+  -t, --token string               AI server access token
+  -u, --uri string                 AI server URI
 ```
 
 ### SEE ALSO

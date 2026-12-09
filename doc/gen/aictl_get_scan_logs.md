@@ -20,22 +20,22 @@ aictl get scan logs <scan-id> [flags]
 ### Options
 
 ```
-  -f, --force           Overwrite existing output file
-  -h, --help            help for logs
-  -o, --output string   Output file path
+  -f, --force[=true|false]   Overwrite existing output file
+  -h, --help[=true|false]    help for logs
+  -o, --output string        Output file path
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --cacert string       Path to PEM file with CA certificate(s) to trust (appended to system roots)
-  -V, --debug               Debug output (includes error chains)
-  -l, --log-path string     Log file path
-  -p, --project-id string   Project id (overrides context)
-      --tls-skip            Skip TLS certificate verification
-  -t, --token string        AI server access token (overrides context)
-  -u, --uri string          AI server URI (overrides context)
-  -v, --verbose             Verbose output (operational details)
+      --cacert string           Path to PEM file with CA certificate(s) to trust (appended to system roots)
+  -V, --debug[=true|false]      Debug output (includes error chains)
+  -l, --log-path string         Log file path
+  -p, --project-id string       Project id (overrides context)
+      --tls-skip[=true|false]   Skip TLS certificate verification
+  -t, --token string            AI server access token (overrides context)
+  -u, --uri string              AI server URI (overrides context)
+  -v, --verbose[=true|false]    Verbose output (operational details)
 ```
 
 ### SEE ALSO

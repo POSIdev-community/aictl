@@ -24,7 +24,7 @@ aictl create branch <branch-name> [flags]
 ```
   -e, --exclude stringArray        Exclude path (gitignore pattern); repeatable
       --exclude-from stringArray   File with gitignore-style exclude patterns
-  -h, --help                       help for branch
+  -h, --help[=true|false]          help for branch
   -i, --include stringArray        Include path (gitignore pattern); repeatable
       --include-from stringArray   File with gitignore-style include patterns
   -p, --project-id string          Project id (overrides context)
@@ -35,14 +35,14 @@ aictl create branch <branch-name> [flags]
 ### Options inherited from parent commands
 
 ```
-      --cacert string     Path to PEM file with CA certificate(s) to trust (appended to system roots)
-  -V, --debug             Debug output (includes error chains)
-  -l, --log-path string   Log file path
-      --safe              If the resource already exists, return its id without error
-      --tls-skip          Skip TLS certificate verification
-  -t, --token string      AI server access token (overrides context)
-  -u, --uri string        AI server URI (overrides context)
-  -v, --verbose           Verbose output (operational details)
+      --cacert string           Path to PEM file with CA certificate(s) to trust (appended to system roots)
+  -V, --debug[=true|false]      Debug output (includes error chains)
+  -l, --log-path string         Log file path
+      --safe[=true|false]       If the resource already exists, return its id without error
+      --tls-skip[=true|false]   Skip TLS certificate verification
+  -t, --token string            AI server access token (overrides context)
+  -u, --uri string              AI server URI (overrides context)
+  -v, --verbose[=true|false]    Verbose output (operational details)
 ```
 
 ### SEE ALSO

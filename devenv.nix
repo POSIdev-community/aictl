@@ -3,15 +3,15 @@
   ...
 }:
 let
-  golangci-lint-2-8 = pkgs.golangci-lint.overrideAttrs (_old: {
-    version = "2.8.0";
+  golangci-lint-2-11 = pkgs.golangci-lint.overrideAttrs (_old: {
+    version = "2.11.4";
     src = pkgs.fetchFromGitHub {
       owner = "golangci";
       repo = "golangci-lint";
-      rev = "v2.8.0";
-      hash = "sha256-w6MAOirj8rPHYbKrW4gJeemXCS64fNtteV6IioqIQTQ=";
+      rev = "v2.11.4";
+      hash = "sha256-B19aLvfNRY9TOYw/71f2vpNUuSIz8OI4dL0ijGezsas=";
     };
-    vendorHash = "sha256-/Vqo/yrmGh6XipELQ9NDtlMEO2a654XykmvnMs0BdrI=";
+    vendorHash = "sha256-xuoj4+U4tB5gpABKq4Dbp2cxnljxdYoBbO8A7DqPM5E=";
   });
 
   goimportsReviserArgs = "-company-prefixes github.com/POSIdev-community";
@@ -25,7 +25,7 @@ in
   packages = with pkgs; [
     git
 
-    golangci-lint-2-8
+    golangci-lint-2-11
     gotools
     commitizen
     enumer
@@ -34,14 +34,12 @@ in
     go-arch-lint
     goimports-reviser
 
-    # Use nixpkgs gopls as-is: rebuilding against Go 1.25.8 fails
-    # (current gopls requires Go ≥ 1.26).
     gopls
   ];
 
   languages.go = {
     enable = true;
-    version = "1.25.8";
+    version = "1.26.0";
     lsp.enable = false;
   };
   delta.enable = true;
@@ -58,7 +56,7 @@ in
 
   git-hooks.hooks = {
     gofmt.enable = true;
-    # Disabled: nixpkgs govet vs pinned Go 1.25.8 mismatch. Covered by golangci-lint.
+    # Disabled: covered by golangci-lint.
     govet.enable = false;
     aictl-check = {
       enable = true;

@@ -21,13 +21,13 @@ aictl ctx unset [flags]
 ### Options
 
 ```
-  -b, --branch-id    Unset branch id
-      --cacert       Unset CA certificate path
-  -h, --help         help for unset
-  -p, --project-id   Unset project id
-      --tls-skip     Unset TLS skip setting
-  -t, --token        Unset access token
-  -u, --uri          Unset URI
+  -b, --branch-id[=true|false]    Unset branch id
+      --cacert[=true|false]       Unset CA certificate path
+  -h, --help[=true|false]         help for unset
+  -p, --project-id[=true|false]   Unset project id
+      --tls-skip[=true|false]     Unset TLS skip setting
+  -t, --token[=true|false]        Unset access token
+  -u, --uri[=true|false]          Unset URI
 ```
 
 ### SEE ALSO

@@ -9,10 +9,10 @@ Offline checks for local files and configuration (no AI server connection requir
 ### Options
 
 ```
-  -V, --debug             Debug output (includes error chains)
-  -h, --help              help for check
-  -l, --log-path string   Log file path
-  -v, --verbose           Verbose output (operational details)
+  -V, --debug[=true|false]     Debug output (includes error chains)
+  -h, --help[=true|false]      help for check
+  -l, --log-path string        Log file path
+  -v, --verbose[=true|false]   Verbose output (operational details)
 ```
 
 ### SEE ALSO

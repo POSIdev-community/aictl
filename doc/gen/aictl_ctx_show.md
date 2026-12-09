@@ -21,9 +21,9 @@ aictl ctx show [flags]
 ### Options
 
 ```
-  -h, --help   help for show
-      --json   Print context as JSON
-      --yaml   Print context as YAML
+  -h, --help[=true|false]   help for show
+      --json[=true|false]   Print context as JSON
+      --yaml[=true|false]   Print context as YAML
 ```
 
 ### SEE ALSO

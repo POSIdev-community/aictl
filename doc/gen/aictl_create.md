@@ -9,15 +9,15 @@ Create AI projects (source or SBOM) and branches on the server.
 ### Options
 
 ```
-      --cacert string     Path to PEM file with CA certificate(s) to trust (appended to system roots)
-  -V, --debug             Debug output (includes error chains)
-  -h, --help              help for create
-  -l, --log-path string   Log file path
-      --safe              If the resource already exists, return its id without error
-      --tls-skip          Skip TLS certificate verification
-  -t, --token string      AI server access token (overrides context)
-  -u, --uri string        AI server URI (overrides context)
-  -v, --verbose           Verbose output (operational details)
+      --cacert string           Path to PEM file with CA certificate(s) to trust (appended to system roots)
+  -V, --debug[=true|false]      Debug output (includes error chains)
+  -h, --help[=true|false]       help for create
+  -l, --log-path string         Log file path
+      --safe[=true|false]       If the resource already exists, return its id without error
+      --tls-skip[=true|false]   Skip TLS certificate verification
+  -t, --token string            AI server access token (overrides context)
+  -u, --uri string              AI server URI (overrides context)
+  -v, --verbose[=true|false]    Verbose output (operational details)
 ```
 
 ### SEE ALSO

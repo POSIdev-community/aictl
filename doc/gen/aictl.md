@@ -23,8 +23,8 @@ aictl [flags]
 ### Options
 
 ```
-  -h, --help      help for aictl
-      --version   Show aictl version
+  -h, --help[=true|false]      help for aictl
+      --version[=true|false]   Show aictl version
 ```
 
 ### SEE ALSO
