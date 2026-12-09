@@ -3,6 +3,7 @@ package di
 import (
 	"github.com/POSIdev-community/aictl/internal/core/usecase/scan/await"
 	"github.com/POSIdev-community/aictl/internal/core/usecase/scan/checkpolicies"
+	"github.com/POSIdev-community/aictl/internal/core/usecase/scan/sarif"
 	startBranch "github.com/POSIdev-community/aictl/internal/core/usecase/scan/start/branch"
 	startProject "github.com/POSIdev-community/aictl/internal/core/usecase/scan/start/project"
 	startSbom "github.com/POSIdev-community/aictl/internal/core/usecase/scan/start/sbom"
@@ -43,6 +44,12 @@ func buildScanCmd(a *adapters) (*scanPresenter.CmdScan, error) {
 	}
 	cmdSbom := scanPresenter.NewScanSbomCmd(a.cfg, sbomUC)
 
+	sarifUC, err := sarif.NewUseCase(a.ai, a.cli, a.cfg)
+	if err != nil {
+		return nil, err
+	}
+	cmdSarif := scanPresenter.NewScanSarifCmd(a.cfg, sarifUC)
+
 	persistentPreRunEScanCmd := scanPresenter.NewPersistentPreRunEScanCmd(a.cfg)
 	persistentPreRunEScanStartCmd := scanPresenter.NewPersistentPreRunEScanStartCmd(persistentPreRunEScanCmd)
 
@@ -61,6 +68,7 @@ func buildScanCmd(a *adapters) (*scanPresenter.CmdScan, error) {
 		cmdBranch,
 		cmdProject,
 		cmdSbom,
+		cmdSarif,
 		cmdStart,
 		cmdStop,
 	), nil
