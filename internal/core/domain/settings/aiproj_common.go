@@ -61,6 +61,7 @@ func applyScanModules(s *ScanSettings, modules []string) error {
 	s.WhiteBoxSettings.SearchForMaliciousCodeEnabled = false
 	s.WhiteBoxSettings.SearchForRaceConditionsEnabled = false
 	s.WhiteBoxSettings.AsintEnabled = false
+	s.BlackBoxEnabled = false
 
 	for _, module := range modules {
 		switch module {

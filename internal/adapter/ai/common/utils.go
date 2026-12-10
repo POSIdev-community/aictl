@@ -400,6 +400,18 @@ func Reference[T any](value T) *T {
 	return &value
 }
 
+// ReferenceNonEmpty returns nil when value is empty so API enum fields are omitted
+// instead of being sent as "" (servers reject empty enum strings).
+func ReferenceNonEmpty[T ~string](value string) *T {
+	if value == "" {
+		return nil
+	}
+
+	v := T(value)
+
+	return &v
+}
+
 func createProgressReporter(log *logger.Logger, reportProgress bool, label string) func(int) {
 	return NewProgressReporter(log, reportProgress, label)
 }

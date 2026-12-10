@@ -34,9 +34,11 @@ func TestUpdateFromV112_TriageAndRaceAsint(t *testing.T) {
 	require.True(t, s.AsintSettings.UseNaira)
 }
 
-func TestUpdateFromV112_KeepsDefaultUseNairaWhenAsintSettingsAbsent(t *testing.T) {
+func TestUpdateFromV112_KeepsExistingUseNairaWhenAsintSettingsAbsent(t *testing.T) {
 	t.Parallel()
 
+	// UpdateFrom is overlay: absent AsintSettings does not clear a pre-filled value.
+	// set project settings starts from zero-value, so absent → false there.
 	s := &ScanSettings{
 		AsintSettings: AsintSettings{UseNaira: true},
 	}

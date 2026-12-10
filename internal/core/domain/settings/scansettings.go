@@ -31,6 +31,7 @@ type ScanSettings struct {
 	AsintSettings                AsintSettings           `json:"asintSettings"`
 	ReportAfterScan              ReportAfterScan         `json:"reportAfterScan"`
 	SkipGitIgnoreFiles           bool                    `json:"skipGitIgnoreFiles"`
+	ApplyAllPMRules              bool                    `json:"applyAllPmRules"`
 	VcsConnectionSettings        VcsConnectionSettings   `json:"vcsConnectionSettings"`
 	Priority                     Priority                `json:"priority"`
 	PreferredAgentsSettings      PreferredAgentsSettings `json:"preferredAgentsSettings"`
@@ -125,11 +126,14 @@ type DotNetSettings struct {
 	LaunchParameters                      string `json:"launchParameters"`
 	UseAvailablePublicAndProtectedMethods bool   `json:"useAvailablePublicAndProtectedMethods"`
 	DownloadDependencies                  bool   `json:"downloadDependencies"`
+	DslRulesRelativePath                  string `json:"dslRulesRelativePath"`
 }
 
 type GoSettings struct {
 	LaunchParameters                      string `json:"launchParameters"`
 	UseAvailablePublicAndProtectedMethods bool   `json:"useAvailablePublicAndProtectedMethods"`
+	DownloadDependencies                  bool   `json:"downloadDependencies"`
+	DslRulesRelativePath                  string `json:"dslRulesRelativePath"`
 }
 
 type JavaScriptSettings struct {
@@ -138,6 +142,7 @@ type JavaScriptSettings struct {
 	DownloadDependencies                  bool   `json:"downloadDependencies"`
 	UseTaintAnalysis                      bool   `json:"useTaintAnalysis"`
 	UseJsaAnalysis                        bool   `json:"useJsaAnalysis"`
+	DslRulesRelativePath                  string `json:"dslRulesRelativePath"`
 }
 
 type JavaSettings struct {
@@ -149,17 +154,20 @@ type JavaSettings struct {
 	UseAvailablePublicAndProtectedMethods bool   `json:"useAvailablePublicAndProtectedMethods"`
 	DownloadDependencies                  bool   `json:"downloadDependencies"`
 	DependenciesPath                      string `json:"dependenciesPath"`
+	DslRulesRelativePath                  string `json:"dslRulesRelativePath"`
 }
 
 type PhpSettings struct {
 	LaunchParameters                      string `json:"launchParameters"`
 	UseAvailablePublicAndProtectedMethods bool   `json:"useAvailablePublicAndProtectedMethods"`
 	DownloadDependencies                  bool   `json:"downloadDependencies"`
+	DslRulesRelativePath                  string `json:"dslRulesRelativePath"`
 }
 
 type PmTaintSettings struct {
-	LaunchParameters                      string `json:"launchParameters"`
-	UseAvailablePublicAndProtectedMethods bool   `json:"useAvailablePublicAndProtectedMethods"`
+	LaunchParameters                      string   `json:"launchParameters"`
+	UseAvailablePublicAndProtectedMethods bool     `json:"useAvailablePublicAndProtectedMethods"`
+	PMGroups                              []string `json:"pmGroups"`
 }
 
 type PythonSettings struct {
@@ -167,11 +175,13 @@ type PythonSettings struct {
 	UseAvailablePublicAndProtectedMethods bool   `json:"useAvailablePublicAndProtectedMethods"`
 	DownloadDependencies                  bool   `json:"downloadDependencies"`
 	DependenciesPath                      string `json:"dependenciesPath"`
+	DslRulesRelativePath                  string `json:"dslRulesRelativePath"`
 }
 
 type RubySettings struct {
 	LaunchParameters                      string `json:"launchParameters"`
 	UseAvailablePublicAndProtectedMethods bool   `json:"useAvailablePublicAndProtectedMethods"`
+	DslRulesRelativePath                  string `json:"dslRulesRelativePath"`
 }
 
 type PygrepSettings struct {

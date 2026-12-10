@@ -32,6 +32,10 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		s.SkipGitIgnoreFiles = *p.SkipGitIgnoreFiles
 	}
 
+	if p.ApplyAllPMRules != nil {
+		s.ApplyAllPMRules = *p.ApplyAllPMRules
+	}
+
 	if dotNet := p.DotNetSettings; dotNet != nil {
 		if dotNet.ProjectType != nil {
 			s.DotNetSettings.ProjectType = string(*dotNet.ProjectType)
@@ -48,6 +52,9 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		if dotNet.CustomParameters != nil {
 			s.DotNetSettings.LaunchParameters = *dotNet.CustomParameters
 		}
+		if dotNet.DslRulesRelativePath != nil {
+			s.DotNetSettings.DslRulesRelativePath = *dotNet.DslRulesRelativePath
+		}
 	}
 
 	if goSettings := p.GoSettings; goSettings != nil {
@@ -56,6 +63,12 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		}
 		if goSettings.UsePublicAnalysisMethod != nil {
 			s.GoSettings.UseAvailablePublicAndProtectedMethods = *goSettings.UsePublicAnalysisMethod
+		}
+		if goSettings.DownloadDependencies != nil {
+			s.GoSettings.DownloadDependencies = *goSettings.DownloadDependencies
+		}
+		if goSettings.DslRulesRelativePath != nil {
+			s.GoSettings.DslRulesRelativePath = *goSettings.DslRulesRelativePath
 		}
 	}
 
@@ -74,6 +87,9 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		}
 		if jsSettings.UseJsaAnalysis != nil {
 			s.JavaScriptSettings.UseJsaAnalysis = *jsSettings.UseJsaAnalysis
+		}
+		if jsSettings.DslRulesRelativePath != nil {
+			s.JavaScriptSettings.DslRulesRelativePath = *jsSettings.DslRulesRelativePath
 		}
 	}
 
@@ -102,6 +118,9 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		if javaSettings.DependenciesPath != nil {
 			s.JavaSettings.DependenciesPath = *javaSettings.DependenciesPath
 		}
+		if javaSettings.DslRulesRelativePath != nil {
+			s.JavaSettings.DslRulesRelativePath = *javaSettings.DslRulesRelativePath
+		}
 	}
 
 	if phpSettings := p.PhpSettings; phpSettings != nil {
@@ -114,6 +133,9 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		if phpSettings.DownloadDependencies != nil {
 			s.PhpSettings.DownloadDependencies = *phpSettings.DownloadDependencies
 		}
+		if phpSettings.DslRulesRelativePath != nil {
+			s.PhpSettings.DslRulesRelativePath = *phpSettings.DslRulesRelativePath
+		}
 	}
 
 	if pmTaintSettings := p.PmTaintSettings; pmTaintSettings != nil {
@@ -122,6 +144,9 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		}
 		if pmTaintSettings.UsePublicAnalysisMethod != nil {
 			s.PmTaintSettings.UseAvailablePublicAndProtectedMethods = *pmTaintSettings.UsePublicAnalysisMethod
+		}
+		if pmTaintSettings.PMGroups != nil {
+			s.PmTaintSettings.PMGroups = append([]string(nil), pmTaintSettings.PMGroups...)
 		}
 	}
 
@@ -138,6 +163,9 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		if pythonSettings.DependenciesPath != nil {
 			s.PythonSettings.DependenciesPath = *pythonSettings.DependenciesPath
 		}
+		if pythonSettings.DslRulesRelativePath != nil {
+			s.PythonSettings.DslRulesRelativePath = *pythonSettings.DslRulesRelativePath
+		}
 	}
 
 	if rubySettings := p.RubySettings; rubySettings != nil {
@@ -146,6 +174,9 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		}
 		if rubySettings.UsePublicAnalysisMethod != nil {
 			s.RubySettings.UseAvailablePublicAndProtectedMethods = *rubySettings.UsePublicAnalysisMethod
+		}
+		if rubySettings.DslRulesRelativePath != nil {
+			s.RubySettings.DslRulesRelativePath = *rubySettings.DslRulesRelativePath
 		}
 	}
 
@@ -165,9 +196,8 @@ func (s *ScanSettings) UpdateFromV110(p *v110.AIProj) error {
 		if mailingSettings.MailProfileName != nil {
 			s.ReportAfterScan.MailProfileId = *mailingSettings.MailProfileName
 		}
-		if len(mailingSettings.EmailRecipients) > 0 {
-			s.ReportAfterScan.EmailRecipients = mailingSettings.EmailRecipients
-		}
+		// Empty EmailRecipients clears the list (full replace when mailing block is present).
+		s.ReportAfterScan.EmailRecipients = mailingSettings.EmailRecipients
 	}
 
 	s.applyBlackBoxFromV110(p.BlackBoxSettings)

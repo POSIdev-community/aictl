@@ -4,7 +4,7 @@ Update project settings
 
 ### Synopsis
 
-Patch project scan settings (priority, preferred agents). At least one of --priority, --agents, --preferred-agents-only, or --no-preferred-agents-only is required. Project id comes from context or -p.
+Patch allowed project scan settings fields (priority, preferred agents) without replacing aiproj. Does not change blackbox or analysis rules. At least one of --priority, --agents, --preferred-agents-only, or --no-preferred-agents-only is required. Project id comes from context or -p. Full replace: set project settings.
 
 ```
 aictl update project settings [flags]

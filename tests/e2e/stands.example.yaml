@@ -3,32 +3,48 @@ stands:
     url: https://aie-53.example.com
     token: "<token>"
     aiproj_version: "1.9"
+    admin_login: "<admin_login>"
+    admin_password: "<admin_password>"
   "5.4":
     url: https://aie-54.example.com
     token: "<token>"
     aiproj_version: "1.9"
+    admin_login: "<admin_login>"
+    admin_password: "<admin_password>"
   "6.0":
     url: https://aie-60.example.com
     token: "<token>"
     aiproj_version: "1.10"
+    admin_login: "<admin_login>"
+    admin_password: "<admin_password>"
   "6.1":
     url: https://aie-61.example.com
     token: "<token>"
     aiproj_version: "1.11"
+    admin_login: "<admin_login>"
+    admin_password: "<admin_password>"
   "6.2":
     url: https://aie-62.example.com
     token: "<token>"
     aiproj_version: "1.11"
+    admin_login: "<admin_login>"
+    admin_password: "<admin_password>"
   "6.3":
     url: https://aie-63.example.com
     token: "<token>"
     aiproj_version: "1.11"
+    admin_login: "<admin_login>"
+    admin_password: "<admin_password>"
   "6.4":
     url: https://aie-64.example.com
     token: "<token>"
     aiproj_version: "1.12"
+    admin_login: "<admin_login>"
+    admin_password: "<admin_password>"
   "6.5":
     url: https://aie-65.example.com
     token: "<token>"
     aiproj_version: "1.13"
+    admin_login: "<admin_login>"
+    admin_password: "<admin_password>"
 tls_skip: true

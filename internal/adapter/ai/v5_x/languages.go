@@ -38,7 +38,7 @@ func (a *ClientAI5x) UpdateProjectLanguages(ctx context.Context, projectId uuid.
 
 	current.Languages = languages
 
-	if err := a.SetProjectSettings(ctx, projectId, &current); err != nil {
+	if err := a.putProjectSettings(ctx, projectId, &current); err != nil {
 		return fmt.Errorf("set project settings: %w", err)
 	}
 

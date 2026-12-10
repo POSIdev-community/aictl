@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/POSIdev-community/aictl/internal/adapter/ai/common"
 	"github.com/POSIdev-community/aictl/internal/core/domain/settings"
 	"github.com/POSIdev-community/aictl/pkg/clientai/v6_5"
 )
@@ -95,4 +96,74 @@ func TestMapProjectSettingsToModel_OmitsEmptyTriageSeverity(t *testing.T) {
 	require.NotNil(t, got.AsintSettings)
 	require.NotNil(t, got.AsintSettings.UseNaira)
 	require.False(t, *got.AsintSettings.UseNaira)
+}
+
+func TestMapProjectSettingsToModel_OmitsEmptyEnums(t *testing.T) {
+	t.Parallel()
+
+	got := mapProjectSettingsToModel(&settings.ScanSettings{})
+	require.Nil(t, got.DotNetSettings.ProjectType)
+	require.Nil(t, got.JavaSettings.Version)
+
+	got = mapProjectSettingsToModel(&settings.ScanSettings{
+		DotNetSettings: settings.DotNetSettings{ProjectType: string(v6_5.DotNetProjectTypeSolution)},
+		JavaSettings:   settings.JavaSettings{Version: string(v6_5.V111)},
+	})
+	require.NotNil(t, got.DotNetSettings.ProjectType)
+	require.Equal(t, v6_5.DotNetProjectTypeSolution, *got.DotNetSettings.ProjectType)
+	require.NotNil(t, got.JavaSettings.Version)
+	require.Equal(t, v6_5.V111, *got.JavaSettings.Version)
+}
+
+func TestMapProjectSettingsToModel_MappedFields(t *testing.T) {
+	t.Parallel()
+
+	profileID := "66666666-6666-6666-6666-666666666666"
+	got := mapProjectSettingsToModel(&settings.ScanSettings{
+		ProjectName:        "demo",
+		SkipGitIgnoreFiles: true,
+		GoSettings: settings.GoSettings{
+			DownloadDependencies: false,
+			DslRulesRelativePath: "rules/go",
+		},
+		DotNetSettings: settings.DotNetSettings{DslRulesRelativePath: "rules/dotnet"},
+		ReportAfterScan: settings.ReportAfterScan{
+			Enabled:         true,
+			MailProfileId:   profileID,
+			EmailRecipients: []string{"dev@example.com"},
+		},
+	})
+
+	require.NotNil(t, got.SkipGitIgnoreFiles)
+	require.True(t, *got.SkipGitIgnoreFiles)
+	require.NotNil(t, got.GoSettings)
+	require.NotNil(t, got.GoSettings.DownloadDependencies)
+	require.False(t, *got.GoSettings.DownloadDependencies)
+	require.NotNil(t, got.GoSettings.DslRulesRelativePath)
+	require.Equal(t, "rules/go", *got.GoSettings.DslRulesRelativePath)
+	require.NotNil(t, got.DotNetSettings.DslRulesRelativePath)
+	require.Equal(t, "rules/dotnet", *got.DotNetSettings.DslRulesRelativePath)
+	require.NotNil(t, got.ReportAfterScan)
+	require.NotNil(t, got.ReportAfterScan.Enabled)
+	require.True(t, *got.ReportAfterScan.Enabled)
+	require.NotNil(t, got.ReportAfterScan.MailProfileId)
+	require.Equal(t, profileID, got.ReportAfterScan.MailProfileId.String())
+}
+
+func TestToBlackBoxAuthentication_SetsType(t *testing.T) {
+	t.Parallel()
+
+	authType := "Http"
+	login := "user"
+	password := "pass"
+	got := toBlackBoxAuthentication(&common.BlackBoxAuth{
+		Type: &authType,
+		Http: &common.BlackBoxAuthHTTP{Login: &login, Password: &password},
+	})
+
+	require.NotNil(t, got)
+	require.NotNil(t, got.Type)
+	require.Equal(t, v6_5.AuthTypeHttp, *got.Type)
+	require.NotNil(t, got.Http)
+	require.Equal(t, &login, got.Http.Login)
 }

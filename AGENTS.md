@@ -148,7 +148,7 @@ flowchart LR
 - Ручной маппинг: `internal/adapter/ai/v*/client.go` (~1250–1400 строк каждый, сильное дублирование).
 - Codegen: `pkg/clientai/v*/` — `go generate` в `gen.go`.
 - **Store (AIE ≥ 6.4, `v6_4`/`v6_5`):** aictl использует sync/deprecated ручки (`StoreCreateBranchFromArchive`, `StoreUploadBranchSources`), как в 6.3. Async `start*` из `doc/store.md` **намеренно не подключать**, пока не будет отдельной задачи.
-- **Project settings (AIE ≥ 6.4, `v6_4`):** whitebox `searchForRaceConditionsEnabled` / `asintEnabled`; `asintSettings.useNaira`; `automatedAiTriageEnabled` / `automatedAiTriageMinSeverity`. aiproj **1.12** (target для AIE ≥ 6.4 и < 6.5): модули `RaceConditionDetection` / `Asint`, поля `AutomatedAiTriage` / `AutomatedAiTriageMinSeverity` → API `automatedAiTriageEnabled` / `automatedAiTriageMinSeverity`, `AsintSettings.UseNaira` → API `asintSettings.useNaira` (если в aiproj нет — остаётся из default settings).
+- **Project settings (AIE ≥ 6.4, `v6_4`):** whitebox `searchForRaceConditionsEnabled` / `asintEnabled`; `asintSettings.useNaira`; `automatedAiTriageEnabled` / `automatedAiTriageMinSeverity`. aiproj **1.12** (target для AIE ≥ 6.4 и < 6.5): модули `RaceConditionDetection` / `Asint`, поля `AutomatedAiTriage` / `AutomatedAiTriageMinSeverity` → API `automatedAiTriageEnabled` / `automatedAiTriageMinSeverity`, `AsintSettings.UseNaira` → API `asintSettings.useNaira` (если в aiproj нет при `set` — zero-value / `false`).
 - **Project settings (AIE ≥ 6.5, `v6_5`):** всё из 6.4 плюс whitebox `useWeaknessDetection`; язык `Perl`; `json-v2` report → `Json`. aiproj **1.13** (target для AIE ≥ 6.5): `UseWeaknessDetection`, `Perl`. License: `aiAssistantAuto` мапится в domain (без gate). `get scans` / `get scan statistic` показывают `FullScanReason` / `ImportKind`.
 
 При правках scan/settings/report — проверять **все шесть** адаптеров или выносить shared helpers в **`internal/adapter/ai/common/`** (не в `client/`).
@@ -216,15 +216,29 @@ Validation types: `Error`, `FieldError`, `RequiredError`, `InvalidError`, `Messa
 
 | Группа | Смысл |
 |--------|--------|
-| `set project settings/policies/exclusions` | **Полная замена** ресурса (aiproj / JSON / text); `UseSecurityPolicies` из aiproj → policy-check |
+| `set project settings` | **Полная замена** из zero-value + overlay aiproj: `/settings` (+ preferred agents), `/blackBoxSettings`, `/analysisRules`. Поля, которых нет в aiproj, уходят zero-value и затирают серверные. Исключение (AIE ≥ 6.0): `Priority` / preferred agents сохраняются с текущего проекта (в aiproj их нет). `UseSecurityPolicies` → policy-check. `DependenciesPath` (Go/Php/JS/…) в `/settings` **не** мапится — поле для агента сканирования, когда aiproj передаётся вместе с сорсами |
+| `set project policies/exclusions` | **Полная замена** ресурса (JSON / text) |
 | `set project policy-check` / `get project policy-check` | Галочка `checkSecurityPoliciesAccordance` (true/false) |
-| `update project settings` | **Patch** priority / preferred agents (AIE ≥ 6.0) |
+| `update project settings` | **Patch** только допустимых полей: priority / preferred agents (AIE ≥ 6.0). **Не** трогает BlackBox и analysis rules |
 | `update project languages` | Пересчёт языков на сервере |
 | `update sources` / `update sbom` / `update sca-feeds` | Загрузка артефактов; `update sources --update-languages` — upload + пересчёт языков |
 | `update sca-feeds rollback` | Откат current SCA feeds (predecessor выбирает сервер) |
 | `get sca-feeds` / `get sca-feeds <version>` | Список / скачивание SCA feeds |
 | `scan branch` / `scan project` / `scan sbom` | Канонический старт скана |
 | `scan start *` | Deprecated: скрыт из completion/help родителя, в `doc/gen` и `doc/aictl.md` остаётся; при вызове — warning |
+
+### AI adapter: запись project settings
+
+На сервере три отдельных ресурса. В `common.ClientAi` / `Adapter` им соответствуют разные методы — **не** смешивать callers:
+
+| Метод | HTTP | Кто вызывает |
+|--------|------|----------------|
+| `ApplyProjectSettings` | resolve PM groups → `/settings` (+ preferred agents) → `/blackBoxSettings` → `/analysisRules` | `set project settings` (полная замена из aiproj) |
+| `SetProjectSettings` | только `/settings` (+ preferred agents на AIE ≥ 6.0) | `update project settings`; перед scan start — license soft-disable (выключить нелицензированные модули и сохранить) |
+| `SetProjectBlackBoxSettings` | `/blackBoxSettings` | при необходимости отдельно; входит в `Apply` |
+| `SetProjectAnalysisRules` | `/analysisRules` | при необходимости отдельно; входит в `Apply` |
+
+`UpdateProjectLanguages` пишет только core settings (+ preferred agents), без BB/analysis rules.
 
 ## Тестирование
 
@@ -238,7 +252,7 @@ Validation types: `Error`, `FieldError`, `RequiredError`, `InvalidError`, `Messa
 - use case / presenter tests по критичным командам;
 - e2e: `tests/e2e` (build tag `e2e`, внешние стенды).
 
-При добавлении тестов — приоритет: init 6.5→6.4→6.3→6.1→6.0→5x, exit codes, scan/license, новые version gates. e2e: стенд `"6.5"` + fixture `aiproj-1.13.json`; integration: JWT/`GetScanStatistic`/`License` для `v6_5`.
+При добавлении тестов — приоритет: init 6.5→6.4→6.3→6.1→6.0→5x, exit codes, scan/license, новые version gates. e2e: стенд `"6.5"` + fixture `aiproj-1.13.json`; integration: JWT/`GetScanStatistic`/`License`; project settings Apply/Set — `TestSetProjectSettings_V6x` на всех клиентах 6.x (`v6_0`…`v6_5`).
 
 ## Рекомендации при изменениях
 
@@ -261,5 +275,5 @@ Optional local setup: root `devenv.nix` / `.envrc` — **not a team standard yet
 - `doc/aictl.md` — пользовательский гайд (обзор, установка, коды выхода, команды)
 - `doc/gen/` — автоген markdown по cobra (`task doc` / `check-doc`)
 - `doc/migration/` — миграция с aisa / ptai-cli-plugin
-- `doc/adr/` — ADR (в т.ч. 0003 — рефакторинг архитектуры/CLI)
+- `doc/adr/` — ADR (в т.ч. 0004 — set vs update project settings / Apply vs Set)
 - `AGENTS.md` — этот файл (для агентов и контрибьюторов)

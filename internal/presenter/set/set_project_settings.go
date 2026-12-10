@@ -24,12 +24,11 @@ func NewSetProjectSettingsCmd(uc UseCaseSetProjectSettings) CmdSetProjectSetting
 	)
 
 	cmd := &cobra.Command{
-		Use:   "settings",
-		Short: "Set project settings",
-		Long:  `Replace project settings (aiproj.json) from a JSON argument or file. Project id comes from context or -p.`,
-		Example: `  aictl set project settings -f aiproj.json -p <project-id>
-  aictl set project settings '{"Version":"1.0"}' -p <project-id>`,
-		Args: cobra.MaximumNArgs(1),
+		Use:     "settings",
+		Short:   "Set project settings",
+		Long:    `Fully replace project settings from aiproj/JSON (-f, argument, or stdin). Writes settings, blackbox, and analysis rules; omitted aiproj fields overwrite server values with zero-values. Priority and preferred agents (AIE ≥ 6.0) are preserved from the current project (not in aiproj). Project id comes from context or -p. For a priority/agents patch only, use update project settings.`,
+		Example: `  aictl set project settings -f aiproj.json -p <project-id>`,
+		Args:    cobra.MaximumNArgs(1),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			content, err := _utils.ReadAiprojInput(filePath, args)
 			if err != nil {

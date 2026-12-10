@@ -20,9 +20,8 @@ type AI interface {
 	InitializeWithRetry(ctx context.Context) error
 	GetProject(ctx context.Context, projectId uuid.UUID) (*project.Project, error)
 	GetVersion(ctx context.Context) (version.Version, error)
-	GetDefaultSettings(ctx context.Context) (domainsettings.ScanSettings, error)
 	GetProjectSettings(ctx context.Context, projectId uuid.UUID) (domainsettings.ScanSettings, error)
-	SetProjectSettings(ctx context.Context, projectId uuid.UUID, settings *domainsettings.ScanSettings) error
+	ApplyProjectSettings(ctx context.Context, projectId uuid.UUID, settings *domainsettings.ScanSettings) error
 	GetProjectPolicies(ctx context.Context, projectId uuid.UUID) (io.ReadCloser, error)
 	SetProjectPolicies(ctx context.Context, projectId uuid.UUID, rawJSON []byte) error
 }
@@ -68,13 +67,10 @@ func (u *UseCase) Execute(ctx context.Context, rawAiproj []byte) error {
 		return fmt.Errorf("parse and migrate aiproj: %w", err)
 	}
 
-	scanSettings, err := u.aiAdapter.GetDefaultSettings(ctx)
-	if err != nil {
-		return fmt.Errorf("get default settings: %w", err)
-	}
-
-	err = scanSettings.UpdateFromParsed(aiProj)
-	if err != nil {
+	// Full replace: start from zero-value settings, then overlay aiproj.
+	// Fields absent from aiproj stay zero and overwrite server values on Apply.
+	var scanSettings domainsettings.ScanSettings
+	if err = scanSettings.UpdateFromParsed(aiProj); err != nil {
 		return fmt.Errorf("update scan settings from aiproj: %w", err)
 	}
 
@@ -93,7 +89,7 @@ func (u *UseCase) Execute(ctx context.Context, rawAiproj []byte) error {
 		scanSettings.PreferredAgentsSettings = current.PreferredAgentsSettings
 	}
 
-	if err := u.aiAdapter.SetProjectSettings(ctx, u.cfg.ProjectId(), &scanSettings); err != nil {
+	if err := u.aiAdapter.ApplyProjectSettings(ctx, u.cfg.ProjectId(), &scanSettings); err != nil {
 		return fmt.Errorf("set project settings: %w", err)
 	}
 

@@ -4,7 +4,7 @@ Set project settings
 
 ### Synopsis
 
-Replace project settings (aiproj.json) from a JSON argument or file. Project id comes from context or -p.
+Fully replace project settings from aiproj/JSON (-f, argument, or stdin). Writes settings, blackbox, and analysis rules; omitted aiproj fields overwrite server values with zero-values. Priority and preferred agents (AIE ≥ 6.0) are preserved from the current project (not in aiproj). Project id comes from context or -p. For a priority/agents patch only, use update project settings.
 
 ```
 aictl set project settings [flags]
@@ -14,7 +14,6 @@ aictl set project settings [flags]
 
 ```
   aictl set project settings -f aiproj.json -p <project-id>
-  aictl set project settings '{"Version":"1.0"}' -p <project-id>
 ```
 
 ### Options

@@ -55,7 +55,7 @@ var aiprojV113 = []byte(`{
 func TestUseCase_Execute(t *testing.T) {
 	t.Parallel()
 
-	t.Run("update default settings set for project", func(t *testing.T) {
+	t.Run("applies aiproj over zero-value settings", func(t *testing.T) {
 		t.Parallel()
 
 		ctx := t.Context()
@@ -67,56 +67,23 @@ func TestUseCase_Execute(t *testing.T) {
 		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
 		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
 		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
-		aiAdapter.On("GetDefaultSettings", ctx).Return(domainsettings.ScanSettings{
-			ProjectName: "test",
-			Languages:   []string{"go", "java"},
-			JavaSettings: domainsettings.JavaSettings{
-				LaunchParameters: "-v",
-			},
-		}, nil).Once()
 		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{
 			Priority: domainsettings.PriorityHigh,
 			PreferredAgentsSettings: domainsettings.PreferredAgentsSettings{
 				PreferredAgentsOnly: true,
 			},
 		}, nil).Once()
-		aiAdapter.On("SetProjectSettings", ctx, projectID, mock.MatchedBy(func(settings *domainsettings.ScanSettings) bool {
+		aiAdapter.On("ApplyProjectSettings", ctx, projectID, mock.MatchedBy(func(settings *domainsettings.ScanSettings) bool {
 			return settings != nil &&
 				settings.ProjectName == "demo" &&
 				len(settings.Languages) == 1 &&
 				settings.Languages[0] == "Go" &&
 				settings.WhiteBoxSettings.StaticCodeAnalysisEnabled &&
+				!settings.WhiteBoxSettings.SearchWithScaEnabled &&
 				settings.GoSettings.LaunchParameters == "+z" &&
+				settings.JavaSettings.LaunchParameters == "" &&
 				settings.Priority == domainsettings.PriorityHigh &&
 				settings.PreferredAgentsSettings.PreferredAgentsOnly
-		})).Return(nil).Once()
-
-		cliAdapter := NewMockCLI(t)
-
-		cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
-
-		uc, err := NewUseCase(aiAdapter, cliAdapter, cfg)
-		require.NoError(t, err)
-
-		require.NoError(t, uc.Execute(ctx, okAIProj))
-	})
-
-	t.Run("empty default settings", func(t *testing.T) {
-		t.Parallel()
-
-		ctx := t.Context()
-		projectID := uuid.New()
-		serverVersion, err := version.NewVersion("6.1.0")
-		require.NoError(t, err)
-
-		aiAdapter := NewMockAI(t)
-		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
-		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
-		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
-		aiAdapter.On("GetDefaultSettings", ctx).Return(domainsettings.ScanSettings{}, nil).Once()
-		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{}, nil).Once()
-		aiAdapter.On("SetProjectSettings", ctx, projectID, mock.MatchedBy(func(settings *domainsettings.ScanSettings) bool {
-			return settings != nil && settings.GoSettings.LaunchParameters == "+z"
 		})).Return(nil).Once()
 
 		cliAdapter := NewMockCLI(t)
@@ -141,9 +108,8 @@ func TestUseCase_Execute(t *testing.T) {
 		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
 		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
 		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
-		aiAdapter.On("GetDefaultSettings", ctx).Return(domainsettings.ScanSettings{}, nil).Once()
 		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{}, nil).Once()
-		aiAdapter.On("SetProjectSettings", ctx, projectID, mock.Anything).Return(nil).Once()
+		aiAdapter.On("ApplyProjectSettings", ctx, projectID, mock.Anything).Return(nil).Once()
 		aiAdapter.On("GetProjectPolicies", ctx, projectID).Return(io.NopCloser(strings.NewReader(
 			`{"checkSecurityPoliciesAccordance":false,"securityPolicies":"[{\"CountToActualize\":1}]"}`,
 		)), nil).Once()
@@ -178,13 +144,10 @@ func TestUseCase_Execute(t *testing.T) {
 		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
 		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
 		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
-		aiAdapter.On("GetDefaultSettings", ctx).Return(domainsettings.ScanSettings{
-			AsintSettings: domainsettings.AsintSettings{UseNaira: false},
-		}, nil).Once()
 		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{
 			Priority: domainsettings.PriorityMedium,
 		}, nil).Once()
-		aiAdapter.On("SetProjectSettings", ctx, projectID, mock.MatchedBy(func(settings *domainsettings.ScanSettings) bool {
+		aiAdapter.On("ApplyProjectSettings", ctx, projectID, mock.MatchedBy(func(settings *domainsettings.ScanSettings) bool {
 			return settings != nil &&
 				settings.ProjectName == "demo" &&
 				settings.WhiteBoxSettings.StaticCodeAnalysisEnabled &&
@@ -216,11 +179,10 @@ func TestUseCase_Execute(t *testing.T) {
 		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
 		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
 		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
-		aiAdapter.On("GetDefaultSettings", ctx).Return(domainsettings.ScanSettings{}, nil).Once()
 		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{
 			Priority: domainsettings.PriorityMedium,
 		}, nil).Once()
-		aiAdapter.On("SetProjectSettings", ctx, projectID, mock.MatchedBy(func(settings *domainsettings.ScanSettings) bool {
+		aiAdapter.On("ApplyProjectSettings", ctx, projectID, mock.MatchedBy(func(settings *domainsettings.ScanSettings) bool {
 			return settings != nil &&
 				settings.ProjectName == "demo" &&
 				len(settings.Languages) == 1 && settings.Languages[0] == "Perl" &&

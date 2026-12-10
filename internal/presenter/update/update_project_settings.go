@@ -28,7 +28,7 @@ func NewUpdateProjectSettingsCmd(uc UseCaseUpdateProjectSettings) CmdUpdateProje
 	cmd := &cobra.Command{
 		Use:   "settings",
 		Short: "Update project settings",
-		Long:  `Patch project scan settings (priority, preferred agents). At least one of --priority, --agents, --preferred-agents-only, or --no-preferred-agents-only is required. Project id comes from context or -p.`,
+		Long:  `Patch allowed project scan settings fields (priority, preferred agents) without replacing aiproj. Does not change blackbox or analysis rules. At least one of --priority, --agents, --preferred-agents-only, or --no-preferred-agents-only is required. Project id comes from context or -p. Full replace: set project settings.`,
 		Example: `  aictl update project settings --priority High -p <project-id>
   aictl update project settings --agents agent1,agent2 --preferred-agents-only`,
 		PreRunE: func(cmd *cobra.Command, args []string) error {

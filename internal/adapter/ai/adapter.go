@@ -71,6 +71,18 @@ func (a *Adapter) SetProjectSettings(ctx context.Context, projectId uuid.UUID, s
 	return a.activeClient.SetProjectSettings(ctx, projectId, settings)
 }
 
+func (a *Adapter) SetProjectBlackBoxSettings(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error {
+	return a.activeClient.SetProjectBlackBoxSettings(ctx, projectId, settings)
+}
+
+func (a *Adapter) SetProjectAnalysisRules(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error {
+	return a.activeClient.SetProjectAnalysisRules(ctx, projectId, settings)
+}
+
+func (a *Adapter) ApplyProjectSettings(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error {
+	return a.activeClient.ApplyProjectSettings(ctx, projectId, settings)
+}
+
 func (a *Adapter) GetProjectPolicies(ctx context.Context, projectId uuid.UUID) (io.ReadCloser, error) {
 	return a.activeClient.GetProjectPolicies(ctx, projectId)
 }

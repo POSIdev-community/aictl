@@ -189,8 +189,11 @@ func (a *ClientAI61) GetDefaultSettings(ctx context.Context) (settings.ScanSetti
 			SearchForVulnerableComponentsEnabled: common.GetOrDefault(defaultSettings.WhiteBox.SearchForVulnerableComponentsEnabled, false),
 			SearchForConfigurationFlawsEnabled:   common.GetOrDefault(defaultSettings.WhiteBox.SearchForConfigurationFlawsEnabled, false),
 			SearchWithScaEnabled:                 common.GetOrDefault(defaultSettings.WhiteBox.SearchWithScaEnabled, false),
+			SecretDetectionEnabled:               common.GetOrDefault(defaultSettings.WhiteBox.SecretDetectionEnabled, false),
+			SearchForMaliciousCodeEnabled:        common.GetOrDefault(defaultSettings.WhiteBox.SearchForMaliciousCodeEnabled, false),
 		},
 		DotNetSettings: settings.DotNetSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(defaultSettings.DotNetSettings.DslRulesRelativePath, ""),
 			ProjectType:                           string(common.GetOrDefault(defaultSettings.DotNetSettings.ProjectType, "")),
 			SolutionFile:                          common.GetOrDefault(defaultSettings.DotNetSettings.SolutionFile, ""),
 			LaunchParameters:                      common.GetOrDefault(defaultSettings.DotNetSettings.LaunchParameters, ""),
@@ -198,10 +201,13 @@ func (a *ClientAI61) GetDefaultSettings(ctx context.Context) (settings.ScanSetti
 			DownloadDependencies:                  common.GetOrDefault(defaultSettings.DotNetSettings.DownloadDependencies, false),
 		},
 		GoSettings: settings.GoSettings{
+			DownloadDependencies:                  common.GetOrDefault(defaultSettings.GoSettings.DownloadDependencies, false),
+			DslRulesRelativePath:                  common.GetOrDefault(defaultSettings.GoSettings.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(defaultSettings.GoSettings.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(defaultSettings.GoSettings.UseAvailablePublicAndProtectedMethods, false),
 		},
 		JavaScriptSettings: settings.JavaScriptSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(defaultSettings.JavaScriptSettings.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(defaultSettings.JavaScriptSettings.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(defaultSettings.JavaScriptSettings.UseAvailablePublicAndProtectedMethods, false),
 			DownloadDependencies:                  common.GetOrDefault(defaultSettings.JavaScriptSettings.DownloadDependencies, false),
@@ -209,6 +215,7 @@ func (a *ClientAI61) GetDefaultSettings(ctx context.Context) (settings.ScanSetti
 			UseJsaAnalysis:                        common.GetOrDefault(defaultSettings.JavaScriptSettings.UseJsaAnalysis, false),
 		},
 		JavaSettings: settings.JavaSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(defaultSettings.JavaSettings.DslRulesRelativePath, ""),
 			Parameters:                            common.GetOrDefault(defaultSettings.JavaSettings.Parameters, ""),
 			UnpackUserPackages:                    common.GetOrDefault(defaultSettings.JavaSettings.UnpackUserPackages, false),
 			UserPackagePrefixes:                   common.GetOrDefault(defaultSettings.JavaSettings.UserPackagePrefixes, ""),
@@ -219,6 +226,7 @@ func (a *ClientAI61) GetDefaultSettings(ctx context.Context) (settings.ScanSetti
 			DependenciesPath:                      common.GetOrDefault(defaultSettings.JavaSettings.DependenciesPath, ""),
 		},
 		PhpSettings: settings.PhpSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(defaultSettings.PhpSettings.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(defaultSettings.PhpSettings.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(defaultSettings.PhpSettings.UseAvailablePublicAndProtectedMethods, false),
 			DownloadDependencies:                  common.GetOrDefault(defaultSettings.PhpSettings.DownloadDependencies, false),
@@ -228,12 +236,14 @@ func (a *ClientAI61) GetDefaultSettings(ctx context.Context) (settings.ScanSetti
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(defaultSettings.PmTaintSettings.UseAvailablePublicAndProtectedMethods, false),
 		},
 		PythonSettings: settings.PythonSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(defaultSettings.PythonSettings.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(defaultSettings.PythonSettings.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(defaultSettings.PythonSettings.UseAvailablePublicAndProtectedMethods, false),
 			DownloadDependencies:                  common.GetOrDefault(defaultSettings.PythonSettings.DownloadDependencies, false),
 			DependenciesPath:                      common.GetOrDefault(defaultSettings.PythonSettings.DependenciesPath, ""),
 		},
 		RubySettings: settings.RubySettings{
+			DslRulesRelativePath:                  common.GetOrDefault(defaultSettings.RubySettings.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(defaultSettings.RubySettings.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(defaultSettings.RubySettings.UseAvailablePublicAndProtectedMethods, false),
 		},
@@ -249,10 +259,67 @@ func (a *ClientAI61) SetProjectSettings(ctx context.Context, projectId uuid.UUID
 		return nil
 	}
 
+	if err := a.putProjectSettings(ctx, projectId, settings); err != nil {
+		return err
+	}
+
+	return a.putPreferredAgentsSettings(ctx, projectId, settings)
+}
+
+func (a *ClientAI61) SetProjectBlackBoxSettings(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error {
+	if settings == nil {
+		return nil
+	}
+
+	return a.setBlackBoxSettings(ctx, projectId, settings)
+}
+
+func (a *ClientAI61) SetProjectAnalysisRules(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error {
+	if settings == nil {
+		return nil
+	}
+
+	groupIds, err := a.resolvePMGroupIDs(ctx, settings.PmTaintSettings.PMGroups)
+	if err != nil {
+		return err
+	}
+
+	return a.putAnalysisRules(ctx, projectId, settings.ApplyAllPMRules, groupIds)
+}
+
+func (a *ClientAI61) ApplyProjectSettings(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error {
+	if settings == nil {
+		return nil
+	}
+
+	groupIds, err := a.resolvePMGroupIDs(ctx, settings.PmTaintSettings.PMGroups)
+	if err != nil {
+		return err
+	}
+
+	if err := a.SetProjectSettings(ctx, projectId, settings); err != nil {
+		return err
+	}
+
+	if err := a.SetProjectBlackBoxSettings(ctx, projectId, settings); err != nil {
+		return err
+	}
+
+	return a.putAnalysisRules(ctx, projectId, settings.ApplyAllPMRules, groupIds)
+}
+
+func (a *ClientAI61) putProjectSettings(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error {
+	settings, err := a.resolveMailProfileSettings(ctx, settings)
+	if err != nil {
+		return err
+	}
+
 	priority := priorityFromSettings(settings)
 	projectSettings := v6_1.PutApiProjectsProjectIdSettingsJSONRequestBody{
-		ProjectName: &settings.ProjectName,
-		Priority:    &priority,
+		ProjectName:        &settings.ProjectName,
+		SkipGitIgnoreFiles: &settings.SkipGitIgnoreFiles,
+		ReportAfterScan:    toReportAfterScanModel(settings.ReportAfterScan),
+		Priority:           &priority,
 		Languages: func() *[]v6_1.LegacyProgrammingLanguageGroup {
 			if settings.Languages == nil {
 				return nil
@@ -273,18 +340,22 @@ func (a *ClientAI61) SetProjectSettings(ctx context.Context, projectId uuid.UUID
 			SearchForMaliciousCodeEnabled:        &settings.WhiteBoxSettings.SearchForMaliciousCodeEnabled,
 		},
 		DotNetSettings: &v6_1.DotNetSettingsModel{
-			ProjectType:                           common.Reference(v6_1.DotNetProjectType(settings.DotNetSettings.ProjectType)),
+			ProjectType:                           common.ReferenceNonEmpty[v6_1.DotNetProjectType](settings.DotNetSettings.ProjectType),
 			SolutionFile:                          &settings.DotNetSettings.SolutionFile,
 			LaunchParameters:                      &settings.DotNetSettings.LaunchParameters,
+			DslRulesRelativePath:                  &settings.DotNetSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &settings.DotNetSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &settings.DotNetSettings.DownloadDependencies,
 		},
 		GoSettings: &v6_1.GoSettingsModel{
 			LaunchParameters:                      &settings.GoSettings.LaunchParameters,
+			DslRulesRelativePath:                  &settings.GoSettings.DslRulesRelativePath,
+			DownloadDependencies:                  &settings.GoSettings.DownloadDependencies,
 			UseAvailablePublicAndProtectedMethods: &settings.GoSettings.UseAvailablePublicAndProtectedMethods,
 		},
 		JavaScriptSettings: &v6_1.JavaScriptSettingsModel{
 			LaunchParameters:                      &settings.JavaScriptSettings.LaunchParameters,
+			DslRulesRelativePath:                  &settings.JavaScriptSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &settings.JavaScriptSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &settings.JavaScriptSettings.DownloadDependencies,
 			UseTaintAnalysis:                      &settings.JavaScriptSettings.UseTaintAnalysis,
@@ -294,14 +365,16 @@ func (a *ClientAI61) SetProjectSettings(ctx context.Context, projectId uuid.UUID
 			Parameters:                            &settings.JavaSettings.Parameters,
 			UnpackUserPackages:                    &settings.JavaSettings.UnpackUserPackages,
 			UserPackagePrefixes:                   &settings.JavaSettings.UserPackagePrefixes,
-			Version:                               common.Reference(v6_1.JavaVersions(settings.JavaSettings.Version)),
+			Version:                               common.ReferenceNonEmpty[v6_1.JavaVersions](settings.JavaSettings.Version),
 			LaunchParameters:                      &settings.JavaSettings.LaunchParameters,
+			DslRulesRelativePath:                  &settings.JavaSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &settings.JavaSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &settings.JavaSettings.DownloadDependencies,
 			DependenciesPath:                      &settings.JavaSettings.DependenciesPath,
 		},
 		PhpSettings: &v6_1.PhpSettingsModel{
 			LaunchParameters:                      &settings.PhpSettings.LaunchParameters,
+			DslRulesRelativePath:                  &settings.PhpSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &settings.PhpSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &settings.PhpSettings.DownloadDependencies,
 		},
@@ -311,12 +384,14 @@ func (a *ClientAI61) SetProjectSettings(ctx context.Context, projectId uuid.UUID
 		},
 		PythonSettings: &v6_1.PythonSettingsModel{
 			LaunchParameters:                      &settings.PythonSettings.LaunchParameters,
+			DslRulesRelativePath:                  &settings.PythonSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &settings.PythonSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &settings.PythonSettings.DownloadDependencies,
 			DependenciesPath:                      &settings.PythonSettings.DependenciesPath,
 		},
 		RubySettings: &v6_1.RubySettingsModel{
 			LaunchParameters:                      &settings.RubySettings.LaunchParameters,
+			DslRulesRelativePath:                  &settings.RubySettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &settings.RubySettings.UseAvailablePublicAndProtectedMethods,
 		},
 		ScaSettings: &v6_1.ScaSettingsModel{
@@ -335,16 +410,6 @@ func (a *ClientAI61) SetProjectSettings(ctx context.Context, projectId uuid.UUID
 	errorModel := res.JSON400
 	if err = CheckResponseByModel(statusCode, responseBody, errorModel); err != nil {
 		return fmt.Errorf("put project settings: %w", err)
-	}
-
-	if err := a.putPreferredAgentsSettings(ctx, projectId, settings); err != nil {
-		return err
-	}
-
-	if settings.HasBlackBoxSettings() {
-		if err := a.setBlackBoxSettings(ctx, projectId, settings); err != nil {
-			return err
-		}
 	}
 
 	return nil

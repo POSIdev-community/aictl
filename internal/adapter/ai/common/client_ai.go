@@ -25,7 +25,12 @@ import (
 type ClientAi interface {
 	GetDefaultSettings(ctx context.Context) (settings.ScanSettings, error)
 	GetProjectSettings(ctx context.Context, projectId uuid.UUID) (settings.ScanSettings, error)
+	// SetProjectSettings writes /settings (+ preferred agents on AIE ≥6.0). It does not touch blackbox or analysis rules.
 	SetProjectSettings(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error
+	SetProjectBlackBoxSettings(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error
+	SetProjectAnalysisRules(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error
+	// ApplyProjectSettings resolves PM groups, then writes settings, blackbox and analysis rules.
+	ApplyProjectSettings(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error
 	GetProjectPolicies(ctx context.Context, projectId uuid.UUID) (io.ReadCloser, error)
 	SetProjectPolicies(ctx context.Context, projectId uuid.UUID, rawJSON []byte) error
 	GetProjectExclusions(ctx context.Context, projectId uuid.UUID) (string, error)

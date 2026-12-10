@@ -29,6 +29,9 @@ type Stand struct {
 	URL           string `yaml:"url"`
 	Token         string `yaml:"token"`
 	AiprojVersion string `yaml:"aiproj_version"`
+	// AdminLogin / AdminPassword are used by settings-mapping e2e to create PM groups and mail profiles.
+	AdminLogin    string `yaml:"admin_login"`
+	AdminPassword string `yaml:"admin_password"`
 }
 
 type standsFile struct {

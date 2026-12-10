@@ -80,6 +80,10 @@ func toBlackBoxAuthentication(source *common.BlackBoxAuth) *v6_4.BlackBoxAuthent
 	}
 
 	result := &v6_4.BlackBoxAuthenticationFullModel{}
+	if source.Type != nil && *source.Type != "" {
+		authType := v6_4.AuthType(*source.Type)
+		result.Type = &authType
+	}
 	if source.Cookie != nil {
 		result.Cookie = &v6_4.BlackBoxRawCookieAuthenticationModel{
 			Cookie:             source.Cookie.Cookie,

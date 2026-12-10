@@ -2254,6 +2254,18 @@ aictl set project policies -f ./policies.json
 ### `aictl set project settings`
 
 Полностью **заменить** настройки проекта содержимым aiproj/JSON (`-f`, позиционный аргумент или stdin).
+
+Это **полная замена**, а не patch: aictl строит настройки от **zero-value**, накладывает aiproj
+и пишет на сервер `/settings` (и preferred agents на AIE ≥ 6.0), `/blackBoxSettings` и `/analysisRules`.
+Поля, которых нет в aiproj (mailing, SkipGitIgnore, PM rules, BlackBox и т.д.), уходят как zero-value
+и **затирают** текущие значения на сервере. Пустой `EmailRecipients: []` в блоке mailing **очищает** список.
+На AIE ≥ 6.0 `Priority` и preferred agents **сохраняются** с текущего проекта (в aiproj этих полей нет).
+BlackBox включается только если модуль `BlackBox` есть в `ScanModules`.
+`DependenciesPath` в aiproj для языковых настроек aictl в `/settings` не передаёт — его использует агент скана,
+когда aiproj едет вместе с сорсами.
+
+Частичный patch priority/agents — через `update project settings` (BlackBox и analysis rules не трогает).
+
 Если в aiproj задано `UseSecurityPolicies`, после настроек обновляется
 галочка применения политик (`checkSecurityPoliciesAccordance`); правила политик не меняются.
 Если поле в aiproj отсутствует — галочка не трогается.
@@ -2552,7 +2564,11 @@ aictl update project settings --priority High
 
 ### `aictl update project settings`
 
-Частично обновить настройки скана проекта (приоритет, предпочтительные агенты) без замены всего aiproj. Нужен хотя бы один флаг. Требуется AIE ≥ 6.0.
+**Patch** допустимых полей настроек скана (приоритет, предпочтительные агенты) без полной замены aiproj.
+Пишется только `/settings` (+ preferred agents); **BlackBox и analysis rules не изменяются**.
+Нужен хотя бы один флаг. Требуется AIE ≥ 6.0.
+
+Полная замена настроек из aiproj — `set project settings`.
 
 **Usage:**
 

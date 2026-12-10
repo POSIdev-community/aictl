@@ -147,8 +147,10 @@ func mapAgentToScanAgent(model v6_5.Agent) scanagent.ScanAgent {
 func mapProjectSettingsToModel(s *settings.ScanSettings) v6_5.PutApiProjectsProjectIdSettingsJSONRequestBody {
 	priority := priorityFromSettings(s)
 	projectSettings := v6_5.PutApiProjectsProjectIdSettingsJSONRequestBody{
-		ProjectName: &s.ProjectName,
-		Priority:    &priority,
+		ProjectName:        &s.ProjectName,
+		SkipGitIgnoreFiles: &s.SkipGitIgnoreFiles,
+		ReportAfterScan:    toReportAfterScanModel(s.ReportAfterScan),
+		Priority:           &priority,
 		Languages: func() *[]v6_5.LegacyProgrammingLanguageGroup {
 			if s.Languages == nil {
 				return nil
@@ -172,18 +174,22 @@ func mapProjectSettingsToModel(s *settings.ScanSettings) v6_5.PutApiProjectsProj
 			UseWeaknessDetection:                 &s.WhiteBoxSettings.UseWeaknessDetection,
 		},
 		DotNetSettings: &v6_5.DotNetSettingsModel{
-			ProjectType:                           common.Reference(v6_5.DotNetProjectType(s.DotNetSettings.ProjectType)),
+			ProjectType:                           common.ReferenceNonEmpty[v6_5.DotNetProjectType](s.DotNetSettings.ProjectType),
 			SolutionFile:                          &s.DotNetSettings.SolutionFile,
 			LaunchParameters:                      &s.DotNetSettings.LaunchParameters,
+			DslRulesRelativePath:                  &s.DotNetSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &s.DotNetSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &s.DotNetSettings.DownloadDependencies,
 		},
 		GoSettings: &v6_5.GoSettingsModel{
 			LaunchParameters:                      &s.GoSettings.LaunchParameters,
+			DslRulesRelativePath:                  &s.GoSettings.DslRulesRelativePath,
+			DownloadDependencies:                  &s.GoSettings.DownloadDependencies,
 			UseAvailablePublicAndProtectedMethods: &s.GoSettings.UseAvailablePublicAndProtectedMethods,
 		},
 		JavaScriptSettings: &v6_5.JavaScriptSettingsModel{
 			LaunchParameters:                      &s.JavaScriptSettings.LaunchParameters,
+			DslRulesRelativePath:                  &s.JavaScriptSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &s.JavaScriptSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &s.JavaScriptSettings.DownloadDependencies,
 			UseTaintAnalysis:                      &s.JavaScriptSettings.UseTaintAnalysis,
@@ -193,14 +199,16 @@ func mapProjectSettingsToModel(s *settings.ScanSettings) v6_5.PutApiProjectsProj
 			Parameters:                            &s.JavaSettings.Parameters,
 			UnpackUserPackages:                    &s.JavaSettings.UnpackUserPackages,
 			UserPackagePrefixes:                   &s.JavaSettings.UserPackagePrefixes,
-			Version:                               common.Reference(v6_5.JavaVersions(s.JavaSettings.Version)),
+			Version:                               common.ReferenceNonEmpty[v6_5.JavaVersions](s.JavaSettings.Version),
 			LaunchParameters:                      &s.JavaSettings.LaunchParameters,
+			DslRulesRelativePath:                  &s.JavaSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &s.JavaSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &s.JavaSettings.DownloadDependencies,
 			DependenciesPath:                      &s.JavaSettings.DependenciesPath,
 		},
 		PhpSettings: &v6_5.PhpSettingsModel{
 			LaunchParameters:                      &s.PhpSettings.LaunchParameters,
+			DslRulesRelativePath:                  &s.PhpSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &s.PhpSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &s.PhpSettings.DownloadDependencies,
 		},
@@ -210,12 +218,14 @@ func mapProjectSettingsToModel(s *settings.ScanSettings) v6_5.PutApiProjectsProj
 		},
 		PythonSettings: &v6_5.PythonSettingsModel{
 			LaunchParameters:                      &s.PythonSettings.LaunchParameters,
+			DslRulesRelativePath:                  &s.PythonSettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &s.PythonSettings.UseAvailablePublicAndProtectedMethods,
 			DownloadDependencies:                  &s.PythonSettings.DownloadDependencies,
 			DependenciesPath:                      &s.PythonSettings.DependenciesPath,
 		},
 		RubySettings: &v6_5.RubySettingsModel{
 			LaunchParameters:                      &s.RubySettings.LaunchParameters,
+			DslRulesRelativePath:                  &s.RubySettings.DslRulesRelativePath,
 			UseAvailablePublicAndProtectedMethods: &s.RubySettings.UseAvailablePublicAndProtectedMethods,
 		},
 		ScaSettings: &v6_5.ScaSettingsModel{
@@ -252,6 +262,7 @@ func mapProjectSettingsFromModel(model v6_5.ProjectSettingsModel) settings.ScanS
 			return res
 		}(),
 		SkipGitIgnoreFiles: common.GetOrDefault(model.SkipGitIgnoreFiles, false),
+		ReportAfterScan:    fromReportAfterScanModel(model.ReportAfterScan),
 	}
 
 	if model.Priority != nil {
@@ -277,6 +288,7 @@ func mapProjectSettingsFromModel(model v6_5.ProjectSettingsModel) settings.ScanS
 	if model.DotNetSettings != nil {
 		dn := model.DotNetSettings
 		result.DotNetSettings = settings.DotNetSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(dn.DslRulesRelativePath, ""),
 			ProjectType:                           string(common.GetOrDefault(dn.ProjectType, "")),
 			SolutionFile:                          common.GetOrDefault(dn.SolutionFile, ""),
 			LaunchParameters:                      common.GetOrDefault(dn.LaunchParameters, ""),
@@ -288,6 +300,8 @@ func mapProjectSettingsFromModel(model v6_5.ProjectSettingsModel) settings.ScanS
 	if model.GoSettings != nil {
 		gs := model.GoSettings
 		result.GoSettings = settings.GoSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(gs.DslRulesRelativePath, ""),
+			DownloadDependencies:                  common.GetOrDefault(gs.DownloadDependencies, false),
 			LaunchParameters:                      common.GetOrDefault(gs.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(gs.UseAvailablePublicAndProtectedMethods, false),
 		}
@@ -296,6 +310,7 @@ func mapProjectSettingsFromModel(model v6_5.ProjectSettingsModel) settings.ScanS
 	if model.JavaScriptSettings != nil {
 		js := model.JavaScriptSettings
 		result.JavaScriptSettings = settings.JavaScriptSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(js.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(js.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(js.UseAvailablePublicAndProtectedMethods, false),
 			DownloadDependencies:                  common.GetOrDefault(js.DownloadDependencies, false),
@@ -307,6 +322,7 @@ func mapProjectSettingsFromModel(model v6_5.ProjectSettingsModel) settings.ScanS
 	if model.JavaSettings != nil {
 		js := model.JavaSettings
 		result.JavaSettings = settings.JavaSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(js.DslRulesRelativePath, ""),
 			Parameters:                            common.GetOrDefault(js.Parameters, ""),
 			UnpackUserPackages:                    common.GetOrDefault(js.UnpackUserPackages, false),
 			UserPackagePrefixes:                   common.GetOrDefault(js.UserPackagePrefixes, ""),
@@ -321,6 +337,7 @@ func mapProjectSettingsFromModel(model v6_5.ProjectSettingsModel) settings.ScanS
 	if model.PhpSettings != nil {
 		ps := model.PhpSettings
 		result.PhpSettings = settings.PhpSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(ps.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(ps.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(ps.UseAvailablePublicAndProtectedMethods, false),
 			DownloadDependencies:                  common.GetOrDefault(ps.DownloadDependencies, false),
@@ -338,6 +355,7 @@ func mapProjectSettingsFromModel(model v6_5.ProjectSettingsModel) settings.ScanS
 	if model.PythonSettings != nil {
 		ps := model.PythonSettings
 		result.PythonSettings = settings.PythonSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(ps.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(ps.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(ps.UseAvailablePublicAndProtectedMethods, false),
 			DownloadDependencies:                  common.GetOrDefault(ps.DownloadDependencies, false),
@@ -348,6 +366,7 @@ func mapProjectSettingsFromModel(model v6_5.ProjectSettingsModel) settings.ScanS
 	if model.RubySettings != nil {
 		rs := model.RubySettings
 		result.RubySettings = settings.RubySettings{
+			DslRulesRelativePath:                  common.GetOrDefault(rs.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(rs.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(rs.UseAvailablePublicAndProtectedMethods, false),
 		}

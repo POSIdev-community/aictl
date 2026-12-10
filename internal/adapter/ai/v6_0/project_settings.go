@@ -160,6 +160,7 @@ func mapProjectSettingsFromModel(model v6_0.ProjectSettingsModel) settings.ScanS
 			return res
 		}(),
 		SkipGitIgnoreFiles: common.GetOrDefault(model.SkipGitIgnoreFiles, false),
+		ReportAfterScan:    fromReportAfterScanModel(model.ReportAfterScan),
 	}
 
 	if model.Priority != nil {
@@ -182,6 +183,7 @@ func mapProjectSettingsFromModel(model v6_0.ProjectSettingsModel) settings.ScanS
 	if model.DotNetSettings != nil {
 		dn := model.DotNetSettings
 		result.DotNetSettings = settings.DotNetSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(dn.DslRulesRelativePath, ""),
 			ProjectType:                           string(common.GetOrDefault(dn.ProjectType, "")),
 			SolutionFile:                          common.GetOrDefault(dn.SolutionFile, ""),
 			LaunchParameters:                      common.GetOrDefault(dn.LaunchParameters, ""),
@@ -193,6 +195,8 @@ func mapProjectSettingsFromModel(model v6_0.ProjectSettingsModel) settings.ScanS
 	if model.GoSettings != nil {
 		gs := model.GoSettings
 		result.GoSettings = settings.GoSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(gs.DslRulesRelativePath, ""),
+			DownloadDependencies:                  common.GetOrDefault(gs.DownloadDependencies, false),
 			LaunchParameters:                      common.GetOrDefault(gs.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(gs.UseAvailablePublicAndProtectedMethods, false),
 		}
@@ -201,6 +205,7 @@ func mapProjectSettingsFromModel(model v6_0.ProjectSettingsModel) settings.ScanS
 	if model.JavaScriptSettings != nil {
 		js := model.JavaScriptSettings
 		result.JavaScriptSettings = settings.JavaScriptSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(js.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(js.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(js.UseAvailablePublicAndProtectedMethods, false),
 			DownloadDependencies:                  common.GetOrDefault(js.DownloadDependencies, false),
@@ -212,6 +217,7 @@ func mapProjectSettingsFromModel(model v6_0.ProjectSettingsModel) settings.ScanS
 	if model.JavaSettings != nil {
 		js := model.JavaSettings
 		result.JavaSettings = settings.JavaSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(js.DslRulesRelativePath, ""),
 			Parameters:                            common.GetOrDefault(js.Parameters, ""),
 			UnpackUserPackages:                    common.GetOrDefault(js.UnpackUserPackages, false),
 			UserPackagePrefixes:                   common.GetOrDefault(js.UserPackagePrefixes, ""),
@@ -226,6 +232,7 @@ func mapProjectSettingsFromModel(model v6_0.ProjectSettingsModel) settings.ScanS
 	if model.PhpSettings != nil {
 		ps := model.PhpSettings
 		result.PhpSettings = settings.PhpSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(ps.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(ps.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(ps.UseAvailablePublicAndProtectedMethods, false),
 			DownloadDependencies:                  common.GetOrDefault(ps.DownloadDependencies, false),
@@ -243,6 +250,7 @@ func mapProjectSettingsFromModel(model v6_0.ProjectSettingsModel) settings.ScanS
 	if model.PythonSettings != nil {
 		ps := model.PythonSettings
 		result.PythonSettings = settings.PythonSettings{
+			DslRulesRelativePath:                  common.GetOrDefault(ps.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(ps.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(ps.UseAvailablePublicAndProtectedMethods, false),
 			DownloadDependencies:                  common.GetOrDefault(ps.DownloadDependencies, false),
@@ -253,6 +261,7 @@ func mapProjectSettingsFromModel(model v6_0.ProjectSettingsModel) settings.ScanS
 	if model.RubySettings != nil {
 		rs := model.RubySettings
 		result.RubySettings = settings.RubySettings{
+			DslRulesRelativePath:                  common.GetOrDefault(rs.DslRulesRelativePath, ""),
 			LaunchParameters:                      common.GetOrDefault(rs.LaunchParameters, ""),
 			UseAvailablePublicAndProtectedMethods: common.GetOrDefault(rs.UseAvailablePublicAndProtectedMethods, false),
 		}
