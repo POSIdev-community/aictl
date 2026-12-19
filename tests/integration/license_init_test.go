@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/POSIdev-community/aictl/internal/adapter/ai"
+	"github.com/POSIdev-community/aictl/internal/adapter/ai/common"
 )
 
 func TestAdapterInitialize_LicenseFailure(t *testing.T) {
@@ -83,7 +84,11 @@ func TestAdapterInitialize_LicenseFailure(t *testing.T) {
 
 			require.Error(t, err)
 			require.Contains(t, err.Error(), tt.wantSubstr)
-			require.Equal(t, 1, srv.LicenseCalls)
+			wantLicenseCalls := 1
+			if tt.name == "license_http_500" {
+				wantLicenseCalls = common.ServerErrorRetryAttempts
+			}
+			require.Equal(t, wantLicenseCalls, srv.LicenseCalls)
 		})
 	}
 }

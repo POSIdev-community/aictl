@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -155,7 +156,28 @@ func runTokenRecoveryTests(t *testing.T, newClient func(base *common.BaseClient)
 		require.Equal(t, 1, srv.RefreshCalls)
 	})
 
-	t.Run("refresh_401_then_reauth_5xx_then_ok", func(t *testing.T) {
+	t.Run("refresh_401_then_reauth_500_then_ok", func(t *testing.T) {
+		t.Parallel()
+
+		srv := NewAuthServer(t, apiToken, []Step{
+			OKSignin("access-1", "refresh-1"),
+			ServerError(http.StatusInternalServerError),
+			OKSignin("access-4", "refresh-4"),
+		}, []Step{
+			Unauthorized(),
+		})
+		client := newClient(common.NewBaseClient())
+		cfg := mustConfig(t, srv.URL, apiToken)
+
+		require.NoError(t, client.Initialize(t.Context(), cfg))
+		require.NoError(t, client.RefreshAccessToken(t.Context()))
+		require.Equal(t, "access-4", client.GetAccessToken())
+		require.Equal(t, "refresh-4", client.GetRefreshToken())
+		require.Equal(t, 3, srv.SigninCalls)
+		require.Equal(t, 1, srv.RefreshCalls)
+	})
+
+	t.Run("refresh_401_then_reauth_503_fail_fast", func(t *testing.T) {
 		t.Parallel()
 
 		srv := NewAuthServer(t, apiToken, []Step{
@@ -169,10 +191,63 @@ func runTokenRecoveryTests(t *testing.T, newClient func(base *common.BaseClient)
 		cfg := mustConfig(t, srv.URL, apiToken)
 
 		require.NoError(t, client.Initialize(t.Context(), cfg))
-		require.NoError(t, client.RefreshAccessToken(t.Context()))
-		require.Equal(t, "access-4", client.GetAccessToken())
-		require.Equal(t, "refresh-4", client.GetRefreshToken())
-		require.Equal(t, 3, srv.SigninCalls)
+		err := client.RefreshAccessToken(t.Context())
+		require.Error(t, err)
+
+		var serverErr *apperror.ServerResponseError
+		require.ErrorAs(t, err, &serverErr)
+		require.Equal(t, 2, srv.SigninCalls)
+		require.Equal(t, 1, srv.RefreshCalls)
+	})
+
+	t.Run("refresh_401_then_reauth_500_exhausted", func(t *testing.T) {
+		t.Parallel()
+
+		signin := []Step{OKSignin("access-1", "refresh-1")}
+		for range common.ServerErrorRetryAttempts {
+			signin = append(signin, ServerError(http.StatusInternalServerError))
+		}
+
+		srv := NewAuthServer(t, apiToken, signin, []Step{
+			Unauthorized(),
+		})
+		client := newClient(common.NewBaseClient())
+		cfg := mustConfig(t, srv.URL, apiToken)
+
+		require.NoError(t, client.Initialize(t.Context(), cfg))
+		err := client.RefreshAccessToken(t.Context())
+		require.Error(t, err)
+
+		var serverErr *apperror.ServerResponseError
+		require.ErrorAs(t, err, &serverErr)
+		require.Equal(t, 1+common.ServerErrorRetryAttempts, srv.SigninCalls)
+		require.Equal(t, 1, srv.RefreshCalls)
+	})
+
+	t.Run("refresh_401_then_reauth_5xx_respects_cancel", func(t *testing.T) {
+		t.Parallel()
+
+		srv := NewAuthServer(t, apiToken, []Step{
+			OKSignin("access-1", "refresh-1"),
+			ServerError(http.StatusInternalServerError),
+			ServerError(http.StatusInternalServerError),
+		}, []Step{
+			Unauthorized(),
+		})
+		client := newClient(common.NewBaseClient())
+		cfg := mustConfig(t, srv.URL, apiToken)
+
+		require.NoError(t, client.Initialize(t.Context(), cfg))
+
+		ctx, cancel := context.WithCancel(t.Context())
+		go func() {
+			time.Sleep(20 * time.Millisecond)
+			cancel()
+		}()
+
+		err := client.RefreshAccessToken(ctx)
+		require.ErrorIs(t, err, context.Canceled)
+		require.GreaterOrEqual(t, srv.SigninCalls, 2)
 		require.Equal(t, 1, srv.RefreshCalls)
 	})
 }

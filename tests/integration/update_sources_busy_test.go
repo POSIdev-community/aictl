@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/POSIdev-community/aictl/internal/adapter/ai"
+	"github.com/POSIdev-community/aictl/internal/adapter/ai/common"
 	"github.com/POSIdev-community/aictl/internal/core/apperror"
 	"github.com/POSIdev-community/aictl/internal/core/domain/config"
 	usecase "github.com/POSIdev-community/aictl/internal/core/usecase/update/sources"
@@ -100,6 +101,7 @@ func TestUpdateSources_BusyBranchCheck(t *testing.T) {
 		err := runUpdateSources(t, srv.URL, projectID, branchID, sourcePath)
 		require.ErrorContains(t, err, "get scan queue")
 		require.Equal(t, 0, srv.UploadCalls)
+		require.Equal(t, common.ServerErrorRetryAttempts, srv.QueueCalls)
 		require.False(t, apperror.IsApiErrorCode(err, "SCAN_ALREADY_SCHEDULED"))
 	})
 
@@ -115,6 +117,8 @@ func TestUpdateSources_BusyBranchCheck(t *testing.T) {
 		err := runUpdateSources(t, srv.URL, projectID, branchID, sourcePath)
 		require.ErrorContains(t, err, "get active scans")
 		require.Equal(t, 0, srv.UploadCalls)
+		require.Equal(t, 1, srv.QueueCalls)
+		require.Equal(t, common.ServerErrorRetryAttempts, srv.ActiveCalls)
 		require.False(t, apperror.IsApiErrorCode(err, "SCAN_ALREADY_SCHEDULED"))
 	})
 }

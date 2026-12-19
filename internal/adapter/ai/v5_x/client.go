@@ -65,8 +65,8 @@ func (a *ClientAI5x) Initialize(ctx context.Context, cfg *config.Config) error {
 		return fmt.Errorf("configure tls: %w", err)
 	}
 
-	a.HttpClient.Transport = transport.Clone()
-	a.JwtHttpClient.Transport = transport.Clone()
+	a.HttpClient.Transport = common.NewServerErrorRetryRoundTripper(transport.Clone())
+	a.JwtHttpClient.Transport = common.NewServerErrorRetryRoundTripper(transport.Clone())
 
 	a.SetAPIToken(cfg.Token())
 	if err := a.getJWT(ctx); err != nil {

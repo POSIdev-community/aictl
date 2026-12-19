@@ -11,7 +11,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -66,8 +65,8 @@ func (a *ClientAI61) Initialize(ctx context.Context, cfg *config.Config) error {
 		return fmt.Errorf("configure tls: %w", err)
 	}
 
-	a.HttpClient.Transport = transport.Clone()
-	a.JwtHttpClient.Transport = transport.Clone()
+	a.HttpClient.Transport = common.NewServerErrorRetryRoundTripper(transport.Clone())
+	a.JwtHttpClient.Transport = common.NewServerErrorRetryRoundTripper(transport.Clone())
 
 	a.SetAPIToken(cfg.Token())
 	if err := a.getJWT(ctx); err != nil {
@@ -1094,36 +1093,27 @@ func (a *ClientAI61) GetScanItem(ctx context.Context, id uuid.UUID) (queue.Item,
 }
 
 func (a *ClientAI61) getScanQueueItemByID(ctx context.Context, id uuid.UUID) (queue.Item, error) {
-	response, err := a.GetItemWithResponse(ctx, id, a.AddJWTToHeader)
-	if err != nil {
-		return queue.Item{}, fmt.Errorf("ai adapter get scan queue item request: %w", err)
-	}
-
-	statusCode := response.StatusCode()
-	body := string(response.Body)
-	if err = CheckResponseByModel(statusCode, body, response.JSON400); err != nil {
-		if apperror.IsApiErrorCode(err, string(v6_1.ApiErrorTypeEMPTYSCANRESULT)) {
-			time.Sleep(1 * time.Second)
-			return a.getScanQueueItemByID(ctx, id)
-		}
-		if apperror.IsApiErrorCode(err, string(v6_1.ApiErrorTypeQUEUEITEMNOTFOUND)) ||
-			apperror.IsApiErrorCode(err, string(v6_1.ApiErrorTypeQUEUEITEMALREADYASSIGNEDTOAGENT)) {
-			return queue.Item{ScanId: id}, nil
+	return common.GetScanQueueItemByID(ctx, id, func(ctx context.Context) (queue.Item, error) {
+		response, err := a.GetItemWithResponse(ctx, id, a.AddJWTToHeader)
+		if err != nil {
+			return queue.Item{}, err
 		}
 
-		return queue.Item{}, fmt.Errorf("ai adapter get scan queue item: %w", err)
-	}
+		if err = CheckResponseByModel(response.StatusCode(), string(response.Body), response.JSON400); err != nil {
+			return queue.Item{}, err
+		}
 
-	if response.JSON200 == nil {
-		return queue.Item{}, apperror.NewEmptyResponseError("scan queue item")
-	}
+		if response.JSON200 == nil {
+			return queue.Item{}, apperror.NewEmptyResponseError("scan queue item")
+		}
 
-	dto := response.JSON200
+		dto := response.JSON200
 
-	return queue.Item{
-		Place:  int(dto.Position),
-		ScanId: dto.ScanResultId,
-	}, nil
+		return queue.Item{
+			Place:  int(dto.Position),
+			ScanId: dto.ScanResultId,
+		}, nil
+	})
 }
 
 func (a *ClientAI61) findScanQueueItem(ctx context.Context, id uuid.UUID) (queue.Item, bool, error) {
