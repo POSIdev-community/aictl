@@ -22,7 +22,6 @@ type stubAI struct {
 	gotBranchID uuid.UUID
 }
 
-func (s *stubAI) InitializeWithRetry(context.Context) error { return nil }
 func (s *stubAI) GetVersion(context.Context) (version.Version, error) {
 	return s.version, nil
 }

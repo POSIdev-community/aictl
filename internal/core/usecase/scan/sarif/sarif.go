@@ -2,7 +2,6 @@ package sarif
 
 import (
 	"context"
-	"fmt"
 	"sort"
 	"strings"
 
@@ -14,7 +13,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	ImportSarif(ctx context.Context, projectId, branchId uuid.UUID, sarifPath string) (scan.SarifImportResult, error)
 }
 
@@ -43,11 +41,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 
 // Execute uploads the SARIF report; uuid.Nil branchId lets the server pick or create the branch.
 func (u *UseCase) Execute(ctx context.Context, sarifPath string, branchId uuid.UUID) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	u.cliAdapter.ShowTextf(ctx, "importing sarif, project-id '%v'", u.cfg.ProjectId())
 
 	result, err := u.aiAdapter.ImportSarif(ctx, u.cfg.ProjectId(), branchId, sarifPath)

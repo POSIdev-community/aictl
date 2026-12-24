@@ -13,7 +13,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetProjectAiproj(ctx context.Context, projectId uuid.UUID) (io.ReadCloser, error)
 }
 
@@ -45,11 +44,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, fullDestPath string) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	r, err := u.aiAdapter.GetProjectAiproj(ctx, u.cfg.ProjectId())
 	if err != nil {
 		return err

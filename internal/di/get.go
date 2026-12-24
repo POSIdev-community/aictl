@@ -28,6 +28,7 @@ import (
 	getScans "github.com/POSIdev-community/aictl/internal/core/usecase/get/scans"
 	getScansSbomProject "github.com/POSIdev-community/aictl/internal/core/usecase/get/scans/sbomproject"
 	getVersion "github.com/POSIdev-community/aictl/internal/core/usecase/get/version"
+	"github.com/POSIdev-community/aictl/internal/core/usecase/session"
 	"github.com/POSIdev-community/aictl/internal/presenter/get"
 )
 
@@ -36,13 +37,13 @@ func buildGetCmd(a *adapters) (*get.CmdGet, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmdHealthcheck := get.NewGetHealthcheckCmd(healthcheckUC)
+	cmdHealthcheck := get.NewGetHealthcheckCmd(session.Wrap0(a.ai, healthcheckUC))
 
 	projectsUC, err := getProjects.NewUseCase(a.ai, a.cli)
 	if err != nil {
 		return nil, err
 	}
-	cmdProjects := get.NewGetProjectsCmd(projectsUC)
+	cmdProjects := get.NewGetProjectsCmd(session.WrapFilterQuiet(a.ai, projectsUC))
 
 	cmdProject, err := buildGetProjectCmd(a)
 	if err != nil {
@@ -53,7 +54,7 @@ func buildGetCmd(a *adapters) (*get.CmdGet, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmdBranches := get.NewGetBranchesCmd(a.cfg, branchesUC)
+	cmdBranches := get.NewGetBranchesCmd(a.cfg, session.WrapFilterQuiet(a.ai, branchesUC))
 
 	cmdBranch, err := buildGetBranchCmd(a)
 	if err != nil {
@@ -68,8 +69,8 @@ func buildGetCmd(a *adapters) (*get.CmdGet, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmdScansSbomProject := get.NewGetScansSbomProjectCmd(a.cfg, scansSbomProjectUC)
-	cmdScans := get.NewGetScansCmd(a.cfg, scansUC, cmdScansSbomProject)
+	cmdScansSbomProject := get.NewGetScansSbomProjectCmd(a.cfg, session.WrapScans(a.ai, scansSbomProjectUC))
+	cmdScans := get.NewGetScansCmd(a.cfg, session.WrapScans(a.ai, scansUC), cmdScansSbomProject)
 
 	cmdScan, err := buildGetScanCmd(a)
 	if err != nil {
@@ -80,31 +81,31 @@ func buildGetCmd(a *adapters) (*get.CmdGet, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmdVersion := get.NewGetVersionCmd(versionUC)
+	cmdVersion := get.NewGetVersionCmd(session.Wrap0(a.ai, versionUC))
 
 	scanAgentsUC, err := getScanAgents.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return nil, err
 	}
-	cmdAgents := get.NewGetAgentsCmd(scanAgentsUC)
+	cmdAgents := get.NewGetAgentsCmd(session.WrapQuiet(a.ai, scanAgentsUC))
 
 	queueUC, err := getQueue.NewUseCase(a.ai, a.cli)
 	if err != nil {
 		return nil, err
 	}
-	cmdQueue := get.NewGetQueueCmd(queueUC)
+	cmdQueue := get.NewGetQueueCmd(session.WrapUUIDPtr(a.ai, queueUC))
 
 	scanningUC, err := getScanning.NewUseCase(a.ai, a.cli)
 	if err != nil {
 		return nil, err
 	}
-	cmdScanning := get.NewGetScanningCmd(scanningUC)
+	cmdScanning := get.NewGetScanningCmd(session.WrapUUIDPtr(a.ai, scanningUC))
 
 	reportTemplatesUC, err := getReportTemplates.NewUseCase(a.ai, a.cli)
 	if err != nil {
 		return nil, err
 	}
-	cmdReportTemplates := get.NewGetReportTemplatesCmd(reportTemplatesUC)
+	cmdReportTemplates := get.NewGetReportTemplatesCmd(session.WrapReportTemplates(a.ai, reportTemplatesUC))
 
 	scaFeedsListUC, err := getScaFeeds.NewUseCase(a.ai, a.cli)
 	if err != nil {
@@ -114,7 +115,7 @@ func buildGetCmd(a *adapters) (*get.CmdGet, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmdScaFeeds := get.NewGetScaFeedsCmd(scaFeedsListUC, scaFeedsDownloadUC)
+	cmdScaFeeds := get.NewGetScaFeedsCmd(session.WrapScaFeeds(a.ai, scaFeedsListUC), session.WrapPathVersion(a.ai, scaFeedsDownloadUC))
 
 	persistentPreRunEGetCmd := get.NewPersistentPreRunEGetCmd(a.cfg)
 
@@ -130,7 +131,7 @@ func buildGetBranchCmd(a *adapters) (get.CmdGetBranch, error) {
 	persistentPreRunEGetCmd := get.NewPersistentPreRunEGetCmd(a.cfg)
 	persistentPreRunEGetBranchCmd := get.NewPersistentPreRunEGetBranchCmd(persistentPreRunEGetCmd)
 
-	return get.NewGetBranchCmd(persistentPreRunEGetBranchCmd, branchUC), nil
+	return get.NewGetBranchCmd(persistentPreRunEGetBranchCmd, session.WrapUUID(a.ai, branchUC)), nil
 }
 
 func buildGetProjectCmd(a *adapters) (get.CmdGetProject, error) {
@@ -138,31 +139,31 @@ func buildGetProjectCmd(a *adapters) (get.CmdGetProject, error) {
 	if err != nil {
 		return get.CmdGetProject{}, err
 	}
-	cmdAiproj := get.NewGetProjectAiprojCmd(projectAiprojUC)
+	cmdAiproj := get.NewGetProjectAiprojCmd(session.WrapPath(a.ai, projectAiprojUC))
 
 	projectSettingsUC, err := getProjectSettings.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return get.CmdGetProject{}, err
 	}
-	cmdSettings := get.NewGetProjectSettingsCmd(projectSettingsUC)
+	cmdSettings := get.NewGetProjectSettingsCmd(session.WrapBool(a.ai, projectSettingsUC))
 
 	projectPoliciesUC, err := getProjectPolicies.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return get.CmdGetProject{}, err
 	}
-	cmdPolicies := get.NewGetProjectPoliciesCmd(projectPoliciesUC)
+	cmdPolicies := get.NewGetProjectPoliciesCmd(session.Wrap0(a.ai, projectPoliciesUC))
 
 	projectPolicyCheckUC, err := getProjectPolicyCheck.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return get.CmdGetProject{}, err
 	}
-	cmdPolicyCheck := get.NewGetProjectPolicyCheckCmd(projectPolicyCheckUC)
+	cmdPolicyCheck := get.NewGetProjectPolicyCheckCmd(session.Wrap0(a.ai, projectPolicyCheckUC))
 
 	projectExclusionsUC, err := getProjectExclusions.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return get.CmdGetProject{}, err
 	}
-	cmdExclusions := get.NewGetProjectExclusionsCmd(projectExclusionsUC)
+	cmdExclusions := get.NewGetProjectExclusionsCmd(session.Wrap0(a.ai, projectExclusionsUC))
 
 	persistentPreRunEGetCmd := get.NewPersistentPreRunEGetCmd(a.cfg)
 	persistentPreRunEGetProjectCmd := get.NewPersistentPreRunEGetProjectCmd(a.cfg, persistentPreRunEGetCmd)
@@ -180,19 +181,19 @@ func buildGetScanCmd(a *adapters) (get.CmdGetScan, error) {
 	if err != nil {
 		return get.CmdGetScan{}, err
 	}
-	cmdAiproj := get.NewGetScanAiprojCmd(aiprojUC)
+	cmdAiproj := get.NewGetScanAiprojCmd(session.WrapUUIDPath(a.ai, aiprojUC))
 
 	logsUC, err := logs.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return get.CmdGetScan{}, err
 	}
-	cmdLogs := get.NewGetScanLogsCmd(logsUC)
+	cmdLogs := get.NewGetScanLogsCmd(session.WrapUUIDPath(a.ai, logsUC))
 
 	errorsUC, err := scanErrors.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return get.CmdGetScan{}, err
 	}
-	cmdErrors := get.NewGetScanErrorsCmd(errorsUC)
+	cmdErrors := get.NewGetScanErrorsCmd(session.WrapUUID(a.ai, errorsUC))
 
 	cmdReport, err := buildGetScanReportCmd(a)
 	if err != nil {
@@ -203,24 +204,24 @@ func buildGetScanCmd(a *adapters) (get.CmdGetScan, error) {
 	if err != nil {
 		return get.CmdGetScan{}, err
 	}
-	cmdSbom := get.NewGetScanSbomCmd(getSbomUC)
+	cmdSbom := get.NewGetScanSbomCmd(session.WrapUUIDPath(a.ai, getSbomUC))
 
 	stateUC, err := state.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return get.CmdGetScan{}, err
 	}
-	cmdState := get.NewGetScanStateCmd(stateUC)
+	cmdState := get.NewGetScanStateCmd(session.WrapUUIDBool(a.ai, stateUC))
 
 	statisticUC, err := statistic.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return get.CmdGetScan{}, err
 	}
-	cmdStatistic := get.NewGetScanStatisticCmd(statisticUC)
+	cmdStatistic := get.NewGetScanStatisticCmd(session.WrapStatistic(a.ai, statisticUC))
 
 	persistentPreRunEGetCmd := get.NewPersistentPreRunEGetCmd(a.cfg)
 	persistentPreRunEGetScanCmd := get.NewPersistentPreRunEGetScanCmd(a.cfg, persistentPreRunEGetCmd)
 
-	return get.NewGetScanCmd(persistentPreRunEGetScanCmd, scanUC, cmdAiproj, cmdLogs, cmdErrors, cmdReport, cmdSbom, cmdState, cmdStatistic), nil
+	return get.NewGetScanCmd(persistentPreRunEGetScanCmd, session.WrapUUID(a.ai, scanUC), cmdAiproj, cmdLogs, cmdErrors, cmdReport, cmdSbom, cmdState, cmdStatistic), nil
 }
 
 func buildGetScanReportCmd(a *adapters) (get.CmdGetScanReport, error) {
@@ -229,20 +230,21 @@ func buildGetScanReportCmd(a *adapters) (get.CmdGetScanReport, error) {
 		return get.CmdGetScanReport{}, err
 	}
 
-	cmdReportAutocheck := get.NewGetScanReportAutocheckCmd(defaultReportUC)
-	cmdReportGitlab := get.NewGetScanReportGitlabCmd(defaultReportUC)
-	cmdReportJson := get.NewGetScanReportJsonCmd(defaultReportUC)
-	cmdReportJsonV2 := get.NewGetScanReportJsonV2Cmd(defaultReportUC)
-	cmdReportMarkdown := get.NewGetScanReportMarkdownCmd(defaultReportUC)
-	cmdReportNist := get.NewGetScanReportNistCmd(defaultReportUC)
-	cmdReportOud4 := get.NewGetScanReportOud4Cmd(defaultReportUC)
-	cmdReportOwasp := get.NewGetScanReportOwaspCmd(defaultReportUC)
-	cmdReportOwaspm := get.NewGetScanReportOwaspmCmd(defaultReportUC)
-	cmdReportPcidss := get.NewGetScanReportPcidssCmd(defaultReportUC)
-	cmdReportPlain := get.NewGetScanReportPlainCmd(defaultReportUC)
-	cmdReportSans := get.NewGetScanReportSansCmd(defaultReportUC)
-	cmdReportSarif := get.NewGetScanReportSarifCmd(defaultReportUC)
-	cmdReportXml := get.NewGetScanReportXmlCmd(defaultReportUC)
+	wrappedDefault := session.WrapDefaultReport(a.ai, defaultReportUC)
+	cmdReportAutocheck := get.NewGetScanReportAutocheckCmd(wrappedDefault)
+	cmdReportGitlab := get.NewGetScanReportGitlabCmd(wrappedDefault)
+	cmdReportJson := get.NewGetScanReportJsonCmd(wrappedDefault)
+	cmdReportJsonV2 := get.NewGetScanReportJsonV2Cmd(wrappedDefault)
+	cmdReportMarkdown := get.NewGetScanReportMarkdownCmd(wrappedDefault)
+	cmdReportNist := get.NewGetScanReportNistCmd(wrappedDefault)
+	cmdReportOud4 := get.NewGetScanReportOud4Cmd(wrappedDefault)
+	cmdReportOwasp := get.NewGetScanReportOwaspCmd(wrappedDefault)
+	cmdReportOwaspm := get.NewGetScanReportOwaspmCmd(wrappedDefault)
+	cmdReportPcidss := get.NewGetScanReportPcidssCmd(wrappedDefault)
+	cmdReportPlain := get.NewGetScanReportPlainCmd(wrappedDefault)
+	cmdReportSans := get.NewGetScanReportSansCmd(wrappedDefault)
+	cmdReportSarif := get.NewGetScanReportSarifCmd(wrappedDefault)
+	cmdReportXml := get.NewGetScanReportXmlCmd(wrappedDefault)
 
 	persistentPreRunEGetCmd := get.NewPersistentPreRunEGetCmd(a.cfg)
 	persistentPreRunEGetScanCmd := get.NewPersistentPreRunEGetScanCmd(a.cfg, persistentPreRunEGetCmd)
@@ -253,10 +255,11 @@ func buildGetScanReportCmd(a *adapters) (get.CmdGetScanReport, error) {
 	if err != nil {
 		return get.CmdGetScanReport{}, err
 	}
+	wrappedCustom := session.WrapCustomReport(a.ai, customReportUC)
 
-	cmdReportWithFilters := get.NewGetScanReportWithFiltersCmd(customReportUC, defaultReportUC, persistentPreRunEWithFilters)
+	cmdReportWithFilters := get.NewGetScanReportWithFiltersCmd(wrappedCustom, wrappedDefault, persistentPreRunEWithFilters)
 
-	return get.NewGetScanReportCmd(customReportUC, persistentPreRunEGetScanReportCmd, cmdReportWithFilters,
+	return get.NewGetScanReportCmd(wrappedCustom, persistentPreRunEGetScanReportCmd, cmdReportWithFilters,
 		cmdReportAutocheck, cmdReportGitlab, cmdReportJson, cmdReportJsonV2, cmdReportMarkdown, cmdReportNist,
 		cmdReportOud4, cmdReportOwasp, cmdReportOwaspm, cmdReportPcidss, cmdReportPlain, cmdReportSans,
 		cmdReportSarif, cmdReportXml), nil

@@ -22,8 +22,6 @@ type fakeAI struct {
 	lastSetSettings *domainsettings.ScanSettings
 }
 
-func (f *fakeAI) InitializeWithRetry(context.Context) error { return nil }
-
 func (f *fakeAI) GetProject(_ context.Context, projectId uuid.UUID) (*domainproject.Project, error) {
 	p := domainproject.NewProject(projectId, "test")
 	return &p, nil

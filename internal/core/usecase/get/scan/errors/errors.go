@@ -11,7 +11,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetScanErrors(ctx context.Context, projectId, scanId uuid.UUID) ([]string, error)
 }
 
@@ -38,11 +37,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, scanId uuid.UUID) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	lines, err := u.aiAdapter.GetScanErrors(ctx, u.cfg.ProjectId(), scanId)
 	if err != nil {
 		return fmt.Errorf("get scan errors: %w", err)

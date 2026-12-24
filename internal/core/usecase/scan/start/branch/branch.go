@@ -2,7 +2,6 @@ package branch
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/google/uuid"
 
@@ -15,7 +14,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetLicense(ctx context.Context) (*domainlicense.License, error)
 	GetProjectSettings(ctx context.Context, projectId uuid.UUID) (settings.ScanSettings, error)
 	SetProjectSettings(ctx context.Context, projectId uuid.UUID, settings *settings.ScanSettings) error
@@ -46,12 +44,7 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, scanLabel string, scanType scantype.Type) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
-	if err = usecaseutils.ApplyLicenseToProjectSettings(ctx, u.aiAdapter, u.cliAdapter, u.cfg.ProjectId(), usecaseutils.ApplyLicenseOptions{}); err != nil {
+	if err := usecaseutils.ApplyLicenseToProjectSettings(ctx, u.aiAdapter, u.cliAdapter, u.cfg.ProjectId(), usecaseutils.ApplyLicenseOptions{}); err != nil {
 		return err
 	}
 

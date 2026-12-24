@@ -20,7 +20,6 @@ func TestUseCase_Execute_FilterAndQuiet(t *testing.T) {
 	}
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetReportTemplates", ctx, "en").Return(templates, nil).Once()
 
 	filter, err := regexfilter.NewRegexFilter("SARIF")

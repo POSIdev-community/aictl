@@ -10,7 +10,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetReportTemplates(ctx context.Context, localization string) ([]report.Template, error)
 }
 
@@ -37,11 +36,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 }
 
 func (u *UseCase) Execute(ctx context.Context, filter regexfilter.RegexFilter, quiet bool, localization string) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	templates, err := u.aiAdapter.GetReportTemplates(ctx, localization)
 	if err != nil {
 		return fmt.Errorf("get report templates: %w", err)

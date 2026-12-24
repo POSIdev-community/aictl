@@ -13,7 +13,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetProjectByName(ctx context.Context, projectName string) (*domainproject.Project, error)
 	GetLicense(ctx context.Context) (*domainlicense.License, error)
 	CreateProject(ctx context.Context, projectName string, language settings.Language) (*uuid.UUID, error)
@@ -42,11 +41,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 }
 
 func (u *UseCase) Execute(ctx context.Context, projectName string, safe bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	u.cliAdapter.ShowTextf(ctx, "creating project '%v'", projectName)
 
 	existing, err := u.aiAdapter.GetProjectByName(ctx, projectName)

@@ -13,7 +13,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetProject(ctx context.Context, projectId uuid.UUID) (*project.Project, error)
 	UpdateSbom(ctx context.Context, projectId uuid.UUID, sbomPath string) error
 }
@@ -42,16 +41,11 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, sbomPath string) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
-	if err = usecaseutils.RequireSbomProject(ctx, u.aiAdapter, u.cfg.ProjectId(), project.ErrCannotUpdateSbomOnSource); err != nil {
+	if err := usecaseutils.RequireSbomProject(ctx, u.aiAdapter, u.cfg.ProjectId(), project.ErrCannotUpdateSbomOnSource); err != nil {
 		return err
 	}
 
-	if err = u.aiAdapter.UpdateSbom(ctx, u.cfg.ProjectId(), sbomPath); err != nil {
+	if err := u.aiAdapter.UpdateSbom(ctx, u.cfg.ProjectId(), sbomPath); err != nil {
 		return fmt.Errorf("update sbom: %w", err)
 	}
 

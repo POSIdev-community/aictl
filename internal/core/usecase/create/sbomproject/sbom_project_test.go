@@ -17,7 +17,6 @@ type stubAI struct {
 	updated   bool
 }
 
-func (s *stubAI) InitializeWithRetry(ctx context.Context) error { return nil }
 func (s *stubAI) GetProjectByName(ctx context.Context, projectName string) (*project.Project, error) {
 	return s.byName, nil
 }

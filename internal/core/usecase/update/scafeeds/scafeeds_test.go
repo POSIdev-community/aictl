@@ -19,7 +19,6 @@ func TestUseCase_Execute(t *testing.T) {
 
 		ctx := t.Context()
 		ai := usecase.NewMockAI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("UpdateScaFeeds", ctx, "./feeds.zip", "47").Return(nil).Once()
 
 		cli := usecase.NewMockCLI(t)
@@ -35,7 +34,6 @@ func TestUseCase_Execute(t *testing.T) {
 
 		ctx := t.Context()
 		ai := usecase.NewMockAI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("UpdateScaFeeds", ctx, "./feeds.zip", "1").Return(fmt.Errorf("%s", scafeeds.ErrScaFeedsUnsupported)).Once()
 
 		cli := usecase.NewMockCLI(t)

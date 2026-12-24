@@ -13,7 +13,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetScans(ctx context.Context, branchId uuid.UUID) ([]scan.Scan, error)
 	GetLastScan(ctx context.Context, branchId uuid.UUID) (*scan.Scan, error)
 }
@@ -42,11 +41,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, filter regexfilter.RegexFilter, quiet bool, latest bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	var scans []scan.Scan
 	if latest {
 		lastScan, err := u.aiAdapter.GetLastScan(ctx, u.cfg.BranchId())
@@ -56,6 +50,7 @@ func (u *UseCase) Execute(ctx context.Context, filter regexfilter.RegexFilter, q
 
 		scans = []scan.Scan{*lastScan}
 	} else {
+		var err error
 		scans, err = u.aiAdapter.GetScans(ctx, u.cfg.BranchId())
 		if err != nil {
 			return fmt.Errorf("get scans: %w", err)

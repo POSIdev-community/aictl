@@ -22,20 +22,17 @@ func resetUpdateFlags() {
 }
 
 type fakeUpdateSourcesUC struct {
-	called     int
-	sourcePath string
-	filters    gitignore.Filters
-	tempDir    string
-	err        error
-	onCall     func()
+	called          int
+	sourcePath      string
+	filters         gitignore.Filters
+	tempDir         string
+	updateLanguages bool
+	err             error
 }
 
-func (f *fakeUpdateSourcesUC) Execute(_ context.Context, sourcePath string, filters gitignore.Filters, tempDir string) error {
+func (f *fakeUpdateSourcesUC) Execute(_ context.Context, sourcePath string, filters gitignore.Filters, tempDir string, updateLanguages bool) error {
 	f.called++
-	f.sourcePath, f.filters, f.tempDir = sourcePath, filters, tempDir
-	if f.onCall != nil {
-		f.onCall()
-	}
+	f.sourcePath, f.filters, f.tempDir, f.updateLanguages = sourcePath, filters, tempDir, updateLanguages
 	return f.err
 }
 
@@ -61,14 +58,14 @@ type noopRollbackScaFeedsUC struct{}
 
 func (noopRollbackScaFeedsUC) Execute(context.Context, bool) error { return nil }
 
-func newUpdateSourcesRoot(t *testing.T, cfg *config.Config, sourcesUC UseCaseUpdateSources, languagesUC UseCaseUpdateProjectLanguages) *CmdUpdate {
+func newUpdateSourcesRoot(t *testing.T, cfg *config.Config, sourcesUC UseCaseUpdateSources) *CmdUpdate {
 	t.Helper()
 	projectCmd := NewUpdateProjectCmd(
 		NewPersistentPreRunEUpdateProjectCmd(cfg, NewPersistentPreRunEUpdateCmd(cfg)),
 		NewUpdateProjectSettingsCmd(noopUpdateSettingsUC{}),
-		NewUpdateProjectLanguagesCmd(languagesUC),
+		NewUpdateProjectLanguagesCmd(noopUpdateLanguagesUC{}),
 	)
-	return NewUpdateCmd(cfg, NewUpdateSourcesCmd(cfg, sourcesUC, languagesUC), NewUpdateSbomCmd(cfg, noopUpdateSbomUC{}), NewUpdateScaFeedsCmd(noopUpdateScaFeedsUC{}, noopRollbackScaFeedsUC{}), projectCmd)
+	return NewUpdateCmd(cfg, NewUpdateSourcesCmd(cfg, sourcesUC), NewUpdateSbomCmd(cfg, noopUpdateSbomUC{}), NewUpdateScaFeedsCmd(noopUpdateScaFeedsUC{}, noopRollbackScaFeedsUC{}), projectCmd)
 }
 
 func TestUpdateSourcesCmd(t *testing.T) {
@@ -87,8 +84,7 @@ func TestUpdateSourcesCmd(t *testing.T) {
 		resetUpdateFlags()
 		cfg := cmdtest.MustCfg(t)
 		uc := &fakeUpdateSourcesUC{}
-		lang := &fakeUpdateLanguagesUC{}
-		root := newUpdateSourcesRoot(t, cfg, uc, lang)
+		root := newUpdateSourcesRoot(t, cfg, uc)
 		require.NoError(t, cmdtest.Execute(t, root.Command,
 			"sources", srcDir,
 			"-p", projectID.String(),
@@ -100,7 +96,7 @@ func TestUpdateSourcesCmd(t *testing.T) {
 			"--temp-dir", tempDir,
 		))
 		require.Equal(t, 1, uc.called)
-		require.Equal(t, 0, lang.called)
+		require.False(t, uc.updateLanguages)
 		require.Equal(t, srcDir, uc.sourcePath)
 		require.Equal(t, []string{"*.go"}, uc.filters.Include.Patterns)
 		require.Equal(t, []string{includeFile}, uc.filters.Include.FromFiles)
@@ -114,23 +110,20 @@ func TestUpdateSourcesCmd(t *testing.T) {
 	t.Run("update_languages_off_by_default", func(t *testing.T) {
 		resetUpdateFlags()
 		uc := &fakeUpdateSourcesUC{}
-		lang := &fakeUpdateLanguagesUC{}
-		root := newUpdateSourcesRoot(t, cmdtest.MustCfg(t), uc, lang)
+		root := newUpdateSourcesRoot(t, cmdtest.MustCfg(t), uc)
 		require.NoError(t, cmdtest.Execute(t, root.Command,
 			"sources", srcDir,
 			"-p", projectID.String(),
 			"-b", branchID.String(),
 		))
 		require.Equal(t, 1, uc.called)
-		require.Equal(t, 0, lang.called)
+		require.False(t, uc.updateLanguages)
 	})
 
-	t.Run("update_languages_on_calls_languages_after_sources", func(t *testing.T) {
+	t.Run("update_languages_flag_passed", func(t *testing.T) {
 		resetUpdateFlags()
-		var order []string
-		uc := &fakeUpdateSourcesUC{onCall: func() { order = append(order, "sources") }}
-		lang := &fakeUpdateLanguagesUC{onCall: func() { order = append(order, "languages") }}
-		root := newUpdateSourcesRoot(t, cmdtest.MustCfg(t), uc, lang)
+		uc := &fakeUpdateSourcesUC{}
+		root := newUpdateSourcesRoot(t, cmdtest.MustCfg(t), uc)
 		require.NoError(t, cmdtest.Execute(t, root.Command,
 			"sources", srcDir,
 			"-p", projectID.String(),
@@ -138,15 +131,13 @@ func TestUpdateSourcesCmd(t *testing.T) {
 			"--update-languages",
 		))
 		require.Equal(t, 1, uc.called)
-		require.Equal(t, 1, lang.called)
-		require.Equal(t, []string{"sources", "languages"}, order)
+		require.True(t, uc.updateLanguages)
 	})
 
-	t.Run("sources_error_skips_languages", func(t *testing.T) {
+	t.Run("usecase_error", func(t *testing.T) {
 		resetUpdateFlags()
 		uc := &fakeUpdateSourcesUC{err: errors.New("upload failed")}
-		lang := &fakeUpdateLanguagesUC{}
-		root := newUpdateSourcesRoot(t, cmdtest.MustCfg(t), uc, lang)
+		root := newUpdateSourcesRoot(t, cmdtest.MustCfg(t), uc)
 		err := cmdtest.Execute(t, root.Command,
 			"sources", srcDir,
 			"-p", projectID.String(),
@@ -156,41 +147,20 @@ func TestUpdateSourcesCmd(t *testing.T) {
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "update sources")
 		require.Equal(t, 1, uc.called)
-		require.Equal(t, 0, lang.called)
-	})
-
-	t.Run("languages_error_propagates", func(t *testing.T) {
-		resetUpdateFlags()
-		uc := &fakeUpdateSourcesUC{}
-		lang := &fakeUpdateLanguagesUC{err: errors.New("languages failed")}
-		root := newUpdateSourcesRoot(t, cmdtest.MustCfg(t), uc, lang)
-		err := cmdtest.Execute(t, root.Command,
-			"sources", srcDir,
-			"-p", projectID.String(),
-			"-b", branchID.String(),
-			"--update-languages",
-		)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "update project languages")
-		require.Equal(t, 1, uc.called)
-		require.Equal(t, 1, lang.called)
 	})
 
 	t.Run("path_missing", func(t *testing.T) {
 		resetUpdateFlags()
 		uc := &fakeUpdateSourcesUC{}
-		lang := &fakeUpdateLanguagesUC{}
-		root := newUpdateSourcesRoot(t, cmdtest.MustCfgWithIDs(t, projectID, branchID), uc, lang)
+		root := newUpdateSourcesRoot(t, cmdtest.MustCfgWithIDs(t, projectID, branchID), uc)
 		require.Error(t, cmdtest.Execute(t, root.Command, "sources", "/no/such/path"))
 		require.Equal(t, 0, uc.called)
-		require.Equal(t, 0, lang.called)
 	})
 
 	t.Run("include_from_missing", func(t *testing.T) {
 		resetUpdateFlags()
 		uc := &fakeUpdateSourcesUC{}
-		lang := &fakeUpdateLanguagesUC{}
-		root := newUpdateSourcesRoot(t, cmdtest.MustCfgWithIDs(t, projectID, branchID), uc, lang)
+		root := newUpdateSourcesRoot(t, cmdtest.MustCfgWithIDs(t, projectID, branchID), uc)
 		err := cmdtest.Execute(t, root.Command, "sources", srcDir, "--include-from", "/no/such/include")
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "include-from")

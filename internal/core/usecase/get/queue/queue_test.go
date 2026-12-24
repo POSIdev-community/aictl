@@ -19,7 +19,6 @@ func TestUseCase_Execute_All(t *testing.T) {
 	}
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanQueue", ctx).Return(entries, nil).Once()
 
 	cli := NewMockCLI(t)
@@ -42,7 +41,6 @@ func TestUseCase_Execute_FilterByProject(t *testing.T) {
 	}
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanQueue", ctx).Return(entries, nil).Once()
 
 	cli := NewMockCLI(t)

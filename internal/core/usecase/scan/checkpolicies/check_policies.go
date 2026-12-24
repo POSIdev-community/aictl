@@ -13,7 +13,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetScanPolicyState(ctx context.Context, projectId, scanId uuid.UUID) (policystate.State, error)
 }
 
@@ -44,11 +43,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, scanId uuid.UUID, failOnPoliciesRejected bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	state, err := u.aiAdapter.GetScanPolicyState(ctx, u.cfg.ProjectId(), scanId)
 	if err != nil {
 		return fmt.Errorf("check scan policies: %w", err)

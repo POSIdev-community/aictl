@@ -20,7 +20,6 @@ func TestUseCase_Execute_FailOnScanFailed(t *testing.T) {
 	cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{Stage: Failed}, nil,
 	).Once()
@@ -47,7 +46,6 @@ func TestUseCase_Execute_WithoutFailFlag(t *testing.T) {
 	cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{Stage: Failed}, nil,
 	).Once()

@@ -20,7 +20,6 @@ func TestGetScaFeedsUseCase(t *testing.T) {
 		t.Parallel()
 		ai := getscafeeds.NewMockAI(t)
 		cli := getscafeeds.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		pkgs := []scafeeds.Package{{Version: "1", Status: scafeeds.StatusCurrent}}
 		ai.On("GetScaFeeds", ctx, []scafeeds.Status{scafeeds.StatusCurrent}).Return(pkgs, nil).Once()
 		cli.On("ShowScaFeeds", ctx, pkgs).Return().Once()
@@ -34,7 +33,6 @@ func TestGetScaFeedsUseCase(t *testing.T) {
 		t.Parallel()
 		ai := getscafeeds.NewMockAI(t)
 		cli := getscafeeds.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("GetScaFeeds", ctx, mock.Anything).Return(nil, fmt.Errorf("boom")).Once()
 
 		uc, err := getscafeeds.NewUseCase(ai, cli)

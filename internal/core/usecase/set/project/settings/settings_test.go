@@ -64,7 +64,6 @@ func TestUseCase_Execute(t *testing.T) {
 		require.NoError(t, err)
 
 		aiAdapter := NewMockAI(t)
-		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
 		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
 		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
 		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{
@@ -105,7 +104,6 @@ func TestUseCase_Execute(t *testing.T) {
 		require.NoError(t, err)
 
 		aiAdapter := NewMockAI(t)
-		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
 		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
 		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
 		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{}, nil).Once()
@@ -141,7 +139,6 @@ func TestUseCase_Execute(t *testing.T) {
 		require.NoError(t, err)
 
 		aiAdapter := NewMockAI(t)
-		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
 		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
 		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
 		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{
@@ -176,7 +173,6 @@ func TestUseCase_Execute(t *testing.T) {
 		require.NoError(t, err)
 
 		aiAdapter := NewMockAI(t)
-		aiAdapter.On("InitializeWithRetry", ctx).Return(nil).Once()
 		aiAdapter.On("GetProject", ctx, projectID).Return(&domainproject.Project{Id: projectID, Name: "demo", Type: domainproject.TypeSource}, nil).Once()
 		aiAdapter.On("GetVersion", ctx).Return(serverVersion, nil).Once()
 		aiAdapter.On("GetProjectSettings", ctx, projectID).Return(domainsettings.ScanSettings{

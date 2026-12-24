@@ -14,7 +14,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetCustomTemplateId(ctx context.Context, reportName string) (uuid.UUID, error)
 	GetReport(ctx context.Context, projectId, scanResultId, templateId uuid.UUID, includeComments, includeDFD, includeGlossary bool, l10n string, filters domainreport.Filters) (io.ReadCloser, error)
 }
@@ -43,11 +42,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, scanId uuid.UUID, customReportName string, fullDestPath string, includeComments, includeDFD, includeGlossary bool, l10n string, filters domainreport.Filters) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	u.cliAdapter.ShowTextf(ctx, "getting '%s' scan report, scan-id '%v'", customReportName, scanId.String())
 
 	templateId, err := u.aiAdapter.GetCustomTemplateId(ctx, customReportName)

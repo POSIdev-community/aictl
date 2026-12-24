@@ -18,8 +18,6 @@ type fakeAI struct {
 	setRaw []byte
 }
 
-func (f *fakeAI) InitializeWithRetry(context.Context) error { return nil }
-
 func (f *fakeAI) GetProjectPolicies(context.Context, uuid.UUID) (io.ReadCloser, error) {
 	return io.NopCloser(strings.NewReader(f.body)), nil
 }

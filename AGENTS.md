@@ -107,7 +107,6 @@ Presenter **не** импортирует adapter напрямую — толь�
 
 ```go
 type AI interface {
-    InitializeWithRetry(ctx context.Context) error
     GetHealthcheck(ctx context.Context) (bool, error)
 }
 type CLI interface {
@@ -117,33 +116,70 @@ type CLI interface {
 
 `internal/adapter/ai.Adapter` делегирует в `activeClient`; тип `ClientAi` объявлен в `common/client_ai.go` (~47 методов). Формальной связи между `ClientAi` и портами use case **нет** — compile-time проверка только через DI.
 
-### Initialize vs InitializeWithRetry
+### AI session
 
-| Метод | Поведение |
-|-------|-----------|
-| `Initialize` | Table-driven выбор клиента `v6_4` → `v6_3` → `v6_1` → `v6_0` → `v5_x`, проверка версии и лицензии (`init.go` + `common.Initializer`) |
-| `InitializeWithRetry` | `Initialize` + `AddJwtRetry()` на активном клиенте |
+The inner use case does not open or close the AI session.
 
-**Несогласованность (техдолг, ADR-0003):** большинство use cases вызывают `InitializeWithRetry`; `create/branch` и `update/sources` — только `Initialize`. В `create/branch` wrap ошибочно говорит `"initialize with retry"`. При добавлении команд — **предпочитать `InitializeWithRetry`**, пока исключения не унифицированы.
+DI wraps the use case that the presenter calls. The wrapper is `internal/core/usecase/session`.
 
-## AI adapter: версионирование 5.x / 6.0 / 6.1–6.2 / 6.3 / 6.4 / 6.5+
+The wrapper does these steps in this sequence:
+1. Call `InitializeWithRetry`.
+2. Call `Execute`.
+3. Call `Signout`.
+
+If `Signout` fails, aictl writes the error to the log. The command result does not change.
+
+The presenter gets one use case interface. The presenter does not use the wrapper name.
+
+`update sources` uses one composite use case. The composite can call inner `sources` and, if necessary, inner `languages`. DI wraps the composite one time. The inner use cases do not call `Initialize` or `Signout`.
+
+### Signout on the server
+
+On AIE 6.3 or later, `GET /api/auth/signout` closes only the current JWT session.
+
+On AIE before 6.3, `GET /api/auth/signout` closes all JWT sessions of the access token. The server can complete this close after the HTTP response. A new sign-in that starts immediately can get a JWT that the server then makes invalid.
+
+### Initialize, InitializeWithRetry, and Signout
+
+| Method | Behavior |
+|--------|----------|
+| `Initialize` | Probe the server version with clients `v6_5`, then `v6_4`, and so on, until one client reads `/api/versions/package/current`. Then select the client for that version. If a probe cannot read the version, call `Signout` and `BaseClient.Reset()`, then try the next client. If the probe client does not match the version: on AIE 6.3 or later, call `Signout` and `Reset`; on AIE before 6.3, call `Reset` only. Then connect the matching client. If the probe client matches the version, keep that client. Do not sign in again. Then check the license. |
+| `InitializeWithRetry` | Call `Initialize`. If the error is `Authentication error`, call `Signout` and try again. Do this for a maximum of 8 attempts. Wait 200 ms between attempts. After a successful `Initialize`, call `AddJwtRetry()` on the active client. |
+| `Signout` | Call `GET /api/auth/signout` with `jwtClient`. Then call `Reset()`. The `Signout` HTTP call has a timeout of 10 s. On AIE before 6.3, wait until a new sign-in can read the version. |
+
+### Wait after Signout on AIE before 6.3
+
+This wait is not a fixed sleep. The maximum wait is 10 s.
+
+Do these steps until the wait is successful or the 10 s timeout occurs:
+1. Sign in with the client for the known server version.
+2. Call `GetVersion`.
+3. Wait 150 ms.
+4. Call `GetVersion` again.
+5. If both `GetVersion` calls succeed, call `Reset()` and stop the wait. Do not call `Signout` for this check session. A second `Signout` starts the server close again.
+6. If a step fails, call `Reset()`, wait 100 ms, and try again.
+
+If the timeout occurs, aictl writes the error to the log. The command result does not change.
+
+## AI adapter: versioning 5.x / 6.0 / 6.1–6.2 / 6.3 / 6.4 / 6.5+
 
 ```mermaid
 flowchart LR
-    init["Adapter.Initialize"] --> loop["for clientInitializers"]
-    loop -->|"v6_5 match 6.5..7"| active65["activeClient = v6_5"]
-    loop -->|"no match"| reset0["BaseClient.Reset()"]
-    reset0 --> loop
-    loop -->|"v6_4 match 6.4..6.5"| active64["activeClient = v6_4"]
-    loop -->|"v6_3 match 6.3..6.4"| active63["activeClient = v6_3"]
-    loop -->|"v6_1 match 6.1..6.3"| active61["activeClient = v6_1"]
-    loop -->|"v6_0 match 6.0..6.1"| active60["activeClient = v6_0"]
-    loop -->|"v5_x match 5.x"| active5["activeClient = v5_x"]
+    init["Adapter.Initialize"] --> probe["probe v6_5 then v6_4 ..."]
+    probe -->|"GetVersion failed"| signoutProbe["Signout + Reset, next probe"]
+    signoutProbe --> probe
+    probe -->|"version known"| pick["client for version range"]
+    pick -->|"probe already matches"| keep["keep probe client"]
+    pick -->|"other client, AIE >= 6.3"| reauth["Signout + Reset + Initialize target"]
+    pick -->|"other client, AIE < 6.3"| reauthLocal["Reset + Initialize target"]
+    keep --> license["CheckLicense"]
+    reauth --> license
+    reauthLocal --> license
 ```
 
-- Поддерживаемый диапазон: **5.0.0 ≤ ver < 7.0.0**.
-- Порядок попыток: **6.5+** (`v6_5`) → **6.4.x** (`v6_4`) → **6.3.x** (`v6_3`) → **6.1–6.2** (`v6_1`) → **6.0.x** (`v6_0`) → **5.x** (`v5_x`). При несовпадении — `BaseClient.Reset()` и следующий initializer.
-- Границы: `v6_0` → `[6.0.0, 6.1.0)`, `v6_1` → `[6.1.0, 6.3.0)`, `v6_3` → `[6.3.0, 6.4.0)`, `v6_4` → `[6.4.0, 6.5.0)`, `v6_5` → `[6.5.0, 7.0.0)`.
+- The supported range is **5.0.0 ≤ ver < 7.0.0**.
+- Probe the version in this sequence: **6.5+** (`v6_5`) → **6.4.x** (`v6_4`) → **6.3.x** (`v6_3`) → **6.1–6.2** (`v6_1`) → **6.0.x** (`v6_0`) → **5.x** (`v5_x`). Try the next client only if the previous client cannot read the version. After a successful `GetVersion`, select the client for the version range. If that client is not the probe client: on AIE 6.3 or later, call `Signout` and `Reset`; on AIE before 6.3, call `Reset` only. Then call `Initialize` on the matching client.
+- The ranges are: `v6_0` → `[6.0.0, 6.1.0)`, `v6_1` → `[6.1.0, 6.3.0)`, `v6_3` → `[6.3.0, 6.4.0)`, `v6_4` → `[6.4.0, 6.5.0)`, `v6_5` → `[6.5.0, 7.0.0)`.
 - Все клиенты делят один `common.BaseClient` (JWT, HTTP). **Параллельное использование двух клиентов невозможно** — shared mutable state.
 - Ручной маппинг: `internal/adapter/ai/v*/client.go` (~1250–1400 строк каждый, сильное дублирование).
 - Codegen: `pkg/clientai/v*/` — `go generate` в `gen.go`.
@@ -256,13 +292,13 @@ Validation types: `Error`, `FieldError`, `RequiredError`, `InvalidError`, `Messa
 
 ## Рекомендации при изменениях
 
-1. **Новая команда:** domain (если нужны типы) → use case с локальными ports → presenter cobra → wiring в `internal/di/*.go` (+ `check.go` для offline).
+1. **Новая команда:** domain (если нужны типы) → use case с локальными ports (без `Initialize`/`Signout`) → presenter cobra → wiring в `internal/di/*.go` с `session.Wrap*` (+ `check.go` для offline).
 2. **Новый AI-метод:** `common.ClientAi` + `Adapter` delegate → реализовать в **шести** `v5_x` / `v6_0` / `v6_1` / `v6_3` / `v6_4` / `v6_5` (или stub с typed unsupported) → port use case.
 3. **OpenAPI изменился:** обновить `swagger.yaml`, `go generate` в `pkg/clientai/v*/`, затем adapter mapping.
 4. **Не нарушать arch-lint:** use case не импортирует adapter или `pkg/clientai`.
 5. **Shared logic 5x/6.0/6.1/6.x:** выносить в **`internal/adapter/ai/common/`** — главный источник регрессий при дублировании.
 6. **Exit codes:** validation / fail → `exitcode.go` через typed errors; API → `apperror`; не глотать identity через `fmt.Errorf("%s", err)`.
-7. **Init:** по умолчанию `InitializeWithRetry`.
+7. **Init:** The DI session wrapper opens the AI session. When the inner use case starts, the client is already connected. Do not call `Initialize` from the inner use case.
 
 ## CI
 

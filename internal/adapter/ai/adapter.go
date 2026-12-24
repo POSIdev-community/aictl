@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/POSIdev-community/aictl/internal/core/domain/statistic"
 	"github.com/POSIdev-community/aictl/internal/core/domain/version"
 	"github.com/POSIdev-community/aictl/pkg/gitignore"
+	"github.com/POSIdev-community/aictl/pkg/logger"
 )
 
 type ClientAi = common.ClientAi
@@ -48,15 +50,80 @@ func NewAdapter(cfg *config.Config) (*Adapter, error) {
 }
 
 func (a *Adapter) InitializeWithRetry(ctx context.Context) error {
-	if err := a.Initialize(ctx); err != nil {
-		return fmt.Errorf("initialize ai adapter: %w", err)
+	const attempts = 8
+
+	var err error
+	for i := 0; i < attempts; i++ {
+		err = a.Initialize(ctx)
+		if err == nil {
+			if r, ok := a.activeClient.(jwtRetrier); ok {
+				r.AddJwtRetry()
+			}
+
+			return nil
+		}
+		if !isAuthenticationError(err) {
+			return fmt.Errorf("initialize ai adapter: %w", err)
+		}
+
+		_ = a.Signout(ctx)
+		if i == attempts-1 {
+			break
+		}
+		if waitErr := waitAuthRetry(ctx); waitErr != nil {
+			return fmt.Errorf("initialize ai adapter: %w", waitErr)
+		}
 	}
 
-	if r, ok := a.activeClient.(jwtRetrier); ok {
-		r.AddJwtRetry()
+	return fmt.Errorf("initialize ai adapter: %w", err)
+}
+
+func (a *Adapter) Signout(ctx context.Context) error {
+	if a.activeClient == nil {
+		return nil
 	}
 
-	return nil
+	signoutCtx, cancel := common.SignoutContext(ctx)
+	defer cancel()
+
+	err := a.activeClient.Signout(signoutCtx)
+	serverVersion := a.serverVersion
+	a.baseClient.Reset()
+	a.activeClient = nil
+	a.cachedLicense = nil
+
+	if signoutInvalidatesAllSessions(serverVersion) {
+		logSignoutSettle(ctx, a.waitUntilNewSessionStable(ctx))
+	}
+
+	return err
+}
+
+func waitAuthRetry(ctx context.Context) error {
+	timer := time.NewTimer(200 * time.Millisecond)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
+func (a *Adapter) signOutCandidate(ctx context.Context, client ClientAi) {
+	if client == nil {
+		return
+	}
+
+	signoutCtx, cancel := common.SignoutContext(ctx)
+	defer cancel()
+
+	if err := client.Signout(signoutCtx); err != nil {
+		log := logger.FromContext(ctx)
+		log.Debugf("signout discarded client: %v", err)
+		log.FileError(fmt.Sprintf("signout discarded client: %v", err))
+	}
 }
 
 func (a *Adapter) GetDefaultSettings(ctx context.Context) (settings.ScanSettings, error) {

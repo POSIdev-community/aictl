@@ -13,7 +13,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	DownloadScaFeeds(ctx context.Context, version string) (io.ReadCloser, string, error)
 }
 
@@ -38,10 +37,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 }
 
 func (u *UseCase) Execute(ctx context.Context, version, outPath string) error {
-	if err := u.aiAdapter.InitializeWithRetry(ctx); err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	body, fileName, err := u.aiAdapter.DownloadScaFeeds(ctx, version)
 	if err != nil {
 		return fmt.Errorf("download sca feeds: %w", err)

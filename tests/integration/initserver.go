@@ -35,6 +35,7 @@ type InitServer struct {
 
 	SigninCalls  int
 	LicenseCalls int
+	SignoutCalls int
 	LastAPIToken string
 }
 
@@ -78,6 +79,9 @@ func (s *InitServer) serve(w http.ResponseWriter, r *http.Request) {
 	case LicensePath:
 		s.LicenseCalls++
 		writeLicenseStep(w, s.nextLicenseLocked())
+	case SignoutPath:
+		s.SignoutCalls++
+		w.WriteHeader(http.StatusOK)
 	default:
 		http.NotFound(w, r)
 	}

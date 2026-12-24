@@ -142,6 +142,8 @@ func newStatisticAuthServer(t *testing.T, projectID, scanID uuid.UUID, statBody,
 		case r.URL.Path == SigninPath:
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"accessToken":"access-1","refreshToken":"refresh-1"}`))
+		case r.URL.Path == SignoutPath:
+			w.WriteHeader(http.StatusOK)
 		case r.Method == http.MethodGet && r.URL.Path == scanPath:
 			// Used by v6_5 GetScanStatistic to enrich FullScanReason / ImportKind.
 			w.Header().Set("Content-Type", "application/json")

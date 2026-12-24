@@ -16,7 +16,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetScanStatistic(ctx context.Context, projectId, scanResultId uuid.UUID) (*statistic.Statistic, error)
 	GetScanIssues(ctx context.Context, projectId, scanResultId uuid.UUID) ([]statistic.Issue, error)
 }
@@ -46,11 +45,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, scanId uuid.UUID, fullDestPath string, jsonOutput, withTriage bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	u.cliAdapter.ShowTextf(ctx, "getting scan statistic, scan-id '%v'", scanId.String())
 
 	stat, err := u.aiAdapter.GetScanStatistic(ctx, u.cfg.ProjectId(), scanId)

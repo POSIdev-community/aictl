@@ -11,7 +11,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetScanQueue(ctx context.Context) ([]domainqueue.Entry, error)
 }
 
@@ -38,11 +37,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 
 // Execute lists scan queue. projectFilter is opt-in via -p only; ctx project is ignored.
 func (u *UseCase) Execute(ctx context.Context, projectFilter *uuid.UUID) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	entries, err := u.aiAdapter.GetScanQueue(ctx)
 	if err != nil {
 		return fmt.Errorf("get scan queue: %w", err)

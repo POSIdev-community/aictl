@@ -15,7 +15,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetProject(ctx context.Context, projectId uuid.UUID) (*project.Project, error)
 	GetBranches(ctx context.Context, projectId uuid.UUID) ([]branch.Branch, error)
 }
@@ -44,12 +43,7 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, filter regexfilter.RegexFilter, quiet bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
-	if err = usecaseutils.RequireSourceProject(ctx, u.aiAdapter, u.cfg.ProjectId(), project.ErrCannotGetBranchesOnSbom); err != nil {
+	if err := usecaseutils.RequireSourceProject(ctx, u.aiAdapter, u.cfg.ProjectId(), project.ErrCannotGetBranchesOnSbom); err != nil {
 		return err
 	}
 

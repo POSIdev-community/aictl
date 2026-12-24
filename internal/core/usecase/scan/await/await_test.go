@@ -42,7 +42,6 @@ func TestUseCase_Execute_SilenceFallbackDone(t *testing.T) {
 	updates := make(chan scanstage.ScanStage)
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{Stage: "Scanning", Value: 10}, nil,
 	).Once()
@@ -72,7 +71,6 @@ func TestUseCase_Execute_SilenceFallbackStillRunningThenDone(t *testing.T) {
 	updates := make(chan scanstage.ScanStage)
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{Stage: "Scanning", Value: 10}, nil,
 	).Once()
@@ -106,7 +104,6 @@ func TestUseCase_Execute_NotificationCompletesBeforeSilence(t *testing.T) {
 	updates <- scanstage.ScanStage{Stage: scanstage.Done}
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{Stage: "Scanning", Value: 10}, nil,
 	).Once()
@@ -133,7 +130,6 @@ func TestUseCase_Execute_SilenceFallbackErrorThenDone(t *testing.T) {
 	updates := make(chan scanstage.ScanStage)
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{Stage: "Scanning", Value: 10}, nil,
 	).Once()
@@ -166,7 +162,6 @@ func TestUseCase_Execute_StartTransientThenDone(t *testing.T) {
 	updates := make(chan scanstage.ScanStage)
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{}, errors.New("temporary at start"),
 	).Once()
@@ -195,7 +190,6 @@ func TestUseCase_Execute_AlreadyComplete(t *testing.T) {
 	cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{Stage: scanstage.Done}, nil,
 	).Once()
@@ -219,7 +213,6 @@ func TestUseCase_Execute_FailOnScanFailed(t *testing.T) {
 	cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{Stage: scanstage.Failed}, nil,
 	).Once()
@@ -248,7 +241,6 @@ func TestUseCase_Execute_AuthenticationErrorIsTerminal(t *testing.T) {
 	cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{}, apperror.NewAuthenticationError(),
 	).Once()
@@ -275,7 +267,6 @@ func TestUseCase_Execute_AuthorizationErrorIsTerminal(t *testing.T) {
 	cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{}, apperror.NewAuthorizationError(),
 	).Once()
@@ -304,7 +295,6 @@ func TestUseCase_Execute_NotFoundRetriesThenSucceeds(t *testing.T) {
 	updates := make(chan scanstage.ScanStage)
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{}, apperror.NewNotFoundError("scan"),
 	).Once()
@@ -339,7 +329,6 @@ func TestUseCase_Execute_NotFoundExhaustsRetries(t *testing.T) {
 	notFound := apperror.NewNotFoundError("scan")
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(scanstage.ScanStage{}, notFound)
 	ai.On("WatchScanStage", ctx, scanID).Return((<-chan scanstage.ScanStage)(updates), (<-chan error)(nil), nil).Once()
 
@@ -372,7 +361,6 @@ func TestUseCase_Execute_WatchAuthErrorIsTerminal(t *testing.T) {
 	watchErrs <- apperror.NewAuthenticationError()
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanStage", ctx, projectID, scanID).Return(
 		scanstage.ScanStage{Stage: "Scanning", Value: 10}, nil,
 	).Once()

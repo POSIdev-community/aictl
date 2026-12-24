@@ -15,7 +15,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetProject(ctx context.Context, projectId uuid.UUID) (*project.Project, error)
 	GetVersion(ctx context.Context) (version.Version, error)
 	GetProjectSettings(ctx context.Context, projectId uuid.UUID) (domainsettings.ScanSettings, error)
@@ -48,12 +47,7 @@ func (u *UseCase) Execute(ctx context.Context, patch domainsettings.ProjectSetti
 		return validation.NewError("at least one of --priority, --agents, --preferred-agents-only or --no-preferred-agents-only is required")
 	}
 
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
-	if err = usecaseutils.RequireSourceProject(ctx, u.aiAdapter, u.cfg.ProjectId(), project.ErrCannotGetSetSettingsOnSbom); err != nil {
+	if err := usecaseutils.RequireSourceProject(ctx, u.aiAdapter, u.cfg.ProjectId(), project.ErrCannotGetSetSettingsOnSbom); err != nil {
 		return err
 	}
 

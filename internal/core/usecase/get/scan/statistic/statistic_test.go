@@ -18,8 +18,6 @@ type fakeAI struct {
 	issues []statistic.Issue
 }
 
-func (f *fakeAI) InitializeWithRetry(context.Context) error { return nil }
-
 func (f *fakeAI) GetScanStatistic(context.Context, uuid.UUID, uuid.UUID) (*statistic.Statistic, error) {
 	cp := *f.stat
 	return &cp, nil

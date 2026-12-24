@@ -9,7 +9,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	RollbackScaFeeds(ctx context.Context) (scafeeds.Package, error)
 }
 
@@ -37,10 +36,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 }
 
 func (u *UseCase) Execute(ctx context.Context, skipConfirm bool) error {
-	if err := u.aiAdapter.InitializeWithRetry(ctx); err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	ok := skipConfirm
 	if !ok {
 		var err error

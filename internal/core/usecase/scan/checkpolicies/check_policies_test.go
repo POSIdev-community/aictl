@@ -20,7 +20,6 @@ func TestUseCase_Execute_PrintsPolicyState(t *testing.T) {
 	cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanPolicyState", ctx, projectID, scanID).Return(policystate.Rejected, nil).Once()
 
 	cli := NewMockCLI(t)
@@ -40,7 +39,6 @@ func TestUseCase_Execute_FailOnPoliciesRejected(t *testing.T) {
 	cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetScanPolicyState", ctx, projectID, scanID).Return(policystate.Rejected, nil).Once()
 
 	cli := NewMockCLI(t)
@@ -77,7 +75,6 @@ func TestUseCase_Execute_FailOnPoliciesRejected_NoneAndConfirmedOk(t *testing.T)
 			cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 			ai := NewMockAI(t)
-			ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 			ai.On("GetScanPolicyState", ctx, projectID, scanID).Return(tt.state, nil).Once()
 
 			cli := NewMockCLI(t)

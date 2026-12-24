@@ -14,7 +14,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetProjectPolicies(ctx context.Context, projectId uuid.UUID) (io.ReadCloser, error)
 	SetProjectPolicies(ctx context.Context, projectId uuid.UUID, rawJSON []byte) error
 }
@@ -42,11 +41,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 // Execute replaces project security policies.
 // When check is nil, the current checkSecurityPoliciesAccordance value is preserved.
 func (u *UseCase) Execute(ctx context.Context, policiesJSON []byte, check *bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	enabled := false
 	if check != nil {
 		enabled = *check

@@ -18,10 +18,10 @@ type CmdUpdateSources struct {
 }
 
 type UseCaseUpdateSources interface {
-	Execute(ctx context.Context, sourcePath string, filters gitignore.Filters, tempDir string) error
+	Execute(ctx context.Context, sourcePath string, filters gitignore.Filters, tempDir string, updateLanguages bool) error
 }
 
-func NewUpdateSourcesCmd(cfg *config.Config, uc UseCaseUpdateSources, ucLanguages UseCaseUpdateProjectLanguages) CmdUpdateSources {
+func NewUpdateSourcesCmd(cfg *config.Config, uc UseCaseUpdateSources) CmdUpdateSources {
 
 	var (
 		path             string
@@ -105,18 +105,10 @@ func NewUpdateSourcesCmd(cfg *config.Config, uc UseCaseUpdateSources, ucLanguage
 				},
 			}
 
-			if err := uc.Execute(ctx, path, filters, tempDir); err != nil {
+			if err := uc.Execute(ctx, path, filters, tempDir, updateLanguages); err != nil {
 				cmd.SilenceUsage = true
 
 				return fmt.Errorf("'update sources' usecase call: %w", err)
-			}
-
-			if updateLanguages {
-				if err := ucLanguages.Execute(ctx); err != nil {
-					cmd.SilenceUsage = true
-
-					return fmt.Errorf("'update project languages' usecase call: %w", err)
-				}
 			}
 
 			return nil

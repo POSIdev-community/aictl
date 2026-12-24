@@ -111,6 +111,25 @@ func (a *ClientAI60) signin(ctx context.Context) error {
 	return nil
 }
 
+func (a *ClientAI60) Signout(ctx context.Context) error {
+	if a.jwtClient == nil || a.GetAccessToken() == "" {
+		return nil
+	}
+
+	response, err := a.jwtClient.GetApiAuthSignoutWithResponse(ctx, a.AddJWTToHeader)
+	if err != nil {
+		return fmt.Errorf("get api auth signout: %w", err)
+	}
+
+	if err = CheckResponseByModel(response.StatusCode(), string(response.Body), response.JSON400); err != nil {
+		return err
+	}
+
+	a.SetAuthTokens("", "")
+
+	return nil
+}
+
 func (a *ClientAI60) refreshJWT(ctx context.Context, req *http.Request) error {
 	if err := a.RefreshAccessToken(ctx); err != nil {
 		return err

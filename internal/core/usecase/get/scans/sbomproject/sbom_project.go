@@ -15,7 +15,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetVersion(ctx context.Context) (version.Version, error)
 	GetProject(ctx context.Context, projectId uuid.UUID) (*project.Project, error)
 	GetScans(ctx context.Context, branchId uuid.UUID) ([]scan.Scan, error)
@@ -46,11 +45,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, filter regexfilter.RegexFilter, quiet bool, latest bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	serverVersion, err := u.aiAdapter.GetVersion(ctx)
 	if err != nil {
 		return fmt.Errorf("get version: %w", err)

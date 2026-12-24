@@ -8,6 +8,7 @@ import (
 	startProject "github.com/POSIdev-community/aictl/internal/core/usecase/scan/start/project"
 	startSbom "github.com/POSIdev-community/aictl/internal/core/usecase/scan/start/sbom"
 	"github.com/POSIdev-community/aictl/internal/core/usecase/scan/stop"
+	"github.com/POSIdev-community/aictl/internal/core/usecase/session"
 	scanPresenter "github.com/POSIdev-community/aictl/internal/presenter/scan"
 )
 
@@ -16,39 +17,41 @@ func buildScanCmd(a *adapters) (*scanPresenter.CmdScan, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmdAwait := scanPresenter.NewScanAwaitCmd(a.cfg, awaitUC)
+	cmdAwait := scanPresenter.NewScanAwaitCmd(a.cfg, session.WrapUUIDBool(a.ai, awaitUC))
 
 	checkPoliciesUC, err := checkpolicies.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return nil, err
 	}
-	cmdCheckPolicies := scanPresenter.NewScanCheckPoliciesCmd(a.cfg, checkPoliciesUC)
+	cmdCheckPolicies := scanPresenter.NewScanCheckPoliciesCmd(a.cfg, session.WrapUUIDBool(a.ai, checkPoliciesUC))
 
 	branchUC, err := startBranch.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return nil, err
 	}
-	cmdStartBranch := scanPresenter.NewScanStartBranchCmd(a.cfg, branchUC)
-	cmdBranch := scanPresenter.NewScanBranchCmd(a.cfg, branchUC)
+	wrappedBranch := session.WrapScanStart(a.ai, branchUC)
+	cmdStartBranch := scanPresenter.NewScanStartBranchCmd(a.cfg, wrappedBranch)
+	cmdBranch := scanPresenter.NewScanBranchCmd(a.cfg, wrappedBranch)
 
 	projectUC, err := startProject.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return nil, err
 	}
-	cmdStartProject := scanPresenter.NewScanStartProjectCmd(a.cfg, projectUC)
-	cmdProject := scanPresenter.NewScanProjectCmd(a.cfg, projectUC)
+	wrappedProject := session.WrapScanStart(a.ai, projectUC)
+	cmdStartProject := scanPresenter.NewScanStartProjectCmd(a.cfg, wrappedProject)
+	cmdProject := scanPresenter.NewScanProjectCmd(a.cfg, wrappedProject)
 
 	sbomUC, err := startSbom.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return nil, err
 	}
-	cmdSbom := scanPresenter.NewScanSbomCmd(a.cfg, sbomUC)
+	cmdSbom := scanPresenter.NewScanSbomCmd(a.cfg, session.WrapString(a.ai, sbomUC))
 
 	sarifUC, err := sarif.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return nil, err
 	}
-	cmdSarif := scanPresenter.NewScanSarifCmd(a.cfg, sarifUC)
+	cmdSarif := scanPresenter.NewScanSarifCmd(a.cfg, session.WrapSarif(a.ai, sarifUC))
 
 	persistentPreRunEScanCmd := scanPresenter.NewPersistentPreRunEScanCmd(a.cfg)
 	persistentPreRunEScanStartCmd := scanPresenter.NewPersistentPreRunEScanStartCmd(persistentPreRunEScanCmd)
@@ -59,7 +62,7 @@ func buildScanCmd(a *adapters) (*scanPresenter.CmdScan, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmdStop := scanPresenter.NewScanStopCmd(stopUC)
+	cmdStop := scanPresenter.NewScanStopCmd(session.WrapUUID(a.ai, stopUC))
 
 	return scanPresenter.NewScanCmd(
 		persistentPreRunEScanCmd,

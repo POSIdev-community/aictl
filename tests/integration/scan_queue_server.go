@@ -56,6 +56,8 @@ func (s *ScanQueueServer) serve(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.URL.Path == SigninPath:
 		writeAuthStep(w, OKSignin("access-1", "refresh-1"))
+	case r.URL.Path == SignoutPath:
+		w.WriteHeader(http.StatusOK)
 	case r.Method == http.MethodGet && r.URL.Path == scanQueueItemsPath:
 		s.ListCalls++
 		w.Header().Set("Content-Type", "application/json")

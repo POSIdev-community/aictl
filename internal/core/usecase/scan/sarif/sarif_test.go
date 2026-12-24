@@ -21,8 +21,6 @@ type fakeAI struct {
 	path     string
 }
 
-func (f *fakeAI) InitializeWithRetry(context.Context) error { return nil }
-
 func (f *fakeAI) ImportSarif(_ context.Context, _, branchId uuid.UUID, path string) (scan.SarifImportResult, error) {
 	f.branchId, f.path = branchId, path
 

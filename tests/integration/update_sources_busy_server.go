@@ -78,6 +78,8 @@ func (s *UpdateSourcesBusyServer) serve(w http.ResponseWriter, r *http.Request) 
 			"accessToken":  "access-token",
 			"refreshToken": "refresh-token",
 		})
+	case r.Method == http.MethodGet && r.URL.Path == SignoutPath:
+		w.WriteHeader(http.StatusOK)
 	case r.Method == http.MethodGet && r.URL.Path == VersionPath:
 		w.Header().Set("Content-Type", "text/plain")
 		_, _ = w.Write([]byte("6.5.0"))

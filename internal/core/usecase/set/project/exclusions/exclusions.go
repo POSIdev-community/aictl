@@ -11,7 +11,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	SetProjectExclusions(ctx context.Context, projectId uuid.UUID, exclusions string) error
 }
 
@@ -36,11 +35,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, exclusions string) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	if err := u.aiAdapter.SetProjectExclusions(ctx, u.cfg.ProjectId(), exclusions); err != nil {
 		return fmt.Errorf("set project exclusions: %w", err)
 	}

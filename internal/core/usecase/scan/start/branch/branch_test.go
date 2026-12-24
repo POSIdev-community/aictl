@@ -20,12 +20,6 @@ type mockAI struct {
 	mock.Mock
 }
 
-func (m *mockAI) InitializeWithRetry(ctx context.Context) error {
-	args := m.Called(ctx)
-
-	return args.Error(0)
-}
-
 func (m *mockAI) GetLicense(ctx context.Context) (*domainlicense.License, error) {
 	args := m.Called(ctx)
 	lic, _ := args.Get(0).(*domainlicense.License)
@@ -83,7 +77,6 @@ func TestUseCase_Execute_DisablesModuleThenStarts(t *testing.T) {
 		cli.AssertExpectations(t)
 	})
 
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetLicense", ctx).Return(&domainlicense.License{
 		Languages: []settings.Language{settings.LanguageGo},
 		LicensedModules: []domainlicense.LicensedModule{
@@ -128,7 +121,6 @@ func TestUseCase_Execute_UnlicensedLanguageDoesNotStart(t *testing.T) {
 		cli.AssertExpectations(t)
 	})
 
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetLicense", ctx).Return(&domainlicense.License{Languages: []settings.Language{settings.LanguageJava}}, nil).Once()
 	ai.On("GetProjectSettings", ctx, projectID).Return(settings.ScanSettings{
 		Languages: []string{"Go"},

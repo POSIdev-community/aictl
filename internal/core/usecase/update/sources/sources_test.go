@@ -46,7 +46,6 @@ func TestUseCase_Execute_BusyBranch(t *testing.T) {
 		ai := usecase.NewMockAI(t)
 		cli := usecase.NewMockCLI(t)
 
-		ai.On("Initialize", ctx).Return(nil).Once()
 		ai.On("GetProject", ctx, projectID).Return(&proj, nil).Once()
 		ai.On("GetScanQueue", ctx).Return([]domainqueue.Entry{busyEntry}, nil).Once()
 
@@ -67,7 +66,6 @@ func TestUseCase_Execute_BusyBranch(t *testing.T) {
 		ai := usecase.NewMockAI(t)
 		cli := usecase.NewMockCLI(t)
 
-		ai.On("Initialize", ctx).Return(nil).Once()
 		ai.On("GetProject", ctx, projectID).Return(&proj, nil).Once()
 		ai.On("GetScanQueue", ctx).Return(nil, nil).Once()
 		ai.On("GetActiveScans", ctx).Return([]domainqueue.Entry{busyEntry}, nil).Once()
@@ -88,7 +86,6 @@ func TestUseCase_Execute_BusyBranch(t *testing.T) {
 		ai := usecase.NewMockAI(t)
 		cli := usecase.NewMockCLI(t)
 
-		ai.On("Initialize", ctx).Return(nil).Once()
 		ai.On("GetProject", ctx, projectID).Return(&proj, nil).Once()
 		ai.On("GetScanQueue", ctx).Return([]domainqueue.Entry{otherBranchEntry}, nil).Once()
 		ai.On("GetActiveScans", ctx).Return([]domainqueue.Entry{otherBranchEntry}, nil).Once()
@@ -109,7 +106,6 @@ func TestUseCase_Execute_BusyBranch(t *testing.T) {
 		ai := usecase.NewMockAI(t)
 		cli := usecase.NewMockCLI(t)
 
-		ai.On("Initialize", ctx).Return(nil).Once()
 		ai.On("GetProject", ctx, projectID).Return(&proj, nil).Once()
 		ai.On("GetScanQueue", ctx).Return(nil, nil).Once()
 		ai.On("GetActiveScans", ctx).Return(nil, nil).Once()
@@ -130,7 +126,6 @@ func TestUseCase_Execute_BusyBranch(t *testing.T) {
 		ai := usecase.NewMockAI(t)
 		cli := usecase.NewMockCLI(t)
 
-		ai.On("Initialize", ctx).Return(nil).Once()
 		ai.On("GetProject", ctx, projectID).Return(&proj, nil).Once()
 		ai.On("GetScanQueue", ctx).Return(nil, nil).Once()
 		ai.On("GetActiveScans", ctx).Return(nil, nil).Once()
@@ -154,7 +149,6 @@ func TestUseCase_Execute_BusyBranch(t *testing.T) {
 		ai := usecase.NewMockAI(t)
 		cli := usecase.NewMockCLI(t)
 
-		ai.On("Initialize", ctx).Return(nil).Once()
 		ai.On("GetProject", ctx, projectID).Return(&proj, nil).Once()
 		ai.On("GetScanQueue", ctx).Return(nil, errors.New("queue unavailable")).Once()
 
@@ -175,7 +169,6 @@ func TestUseCase_Execute_BusyBranch(t *testing.T) {
 		ai := usecase.NewMockAI(t)
 		cli := usecase.NewMockCLI(t)
 
-		ai.On("Initialize", ctx).Return(nil).Once()
 		ai.On("GetProject", ctx, projectID).Return(&proj, nil).Once()
 		ai.On("GetScanQueue", ctx).Return(nil, nil).Once()
 		ai.On("GetActiveScans", ctx).Return(nil, errors.New("active unavailable")).Once()

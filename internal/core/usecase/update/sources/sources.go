@@ -18,7 +18,6 @@ import (
 const scanAlreadyScheduled = "SCAN_ALREADY_SCHEDULED"
 
 type AI interface {
-	Initialize(ctx context.Context) error
 	GetProject(ctx context.Context, projectId uuid.UUID) (*project.Project, error)
 	GetScanQueue(ctx context.Context) ([]domainqueue.Entry, error)
 	GetActiveScans(ctx context.Context) ([]domainqueue.Entry, error)
@@ -48,22 +47,17 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context, sourcePath string, filters gitignore.Filters, tempDir string) error {
-	err := u.aiAdapter.Initialize(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize: %w", err)
-	}
-
-	if err = usecaseutils.RequireSourceProject(ctx, u.aiAdapter, u.cfg.ProjectId(), project.ErrCannotUpdateSourcesOnSbom); err != nil {
+	if err := usecaseutils.RequireSourceProject(ctx, u.aiAdapter, u.cfg.ProjectId(), project.ErrCannotUpdateSourcesOnSbom); err != nil {
 		return err
 	}
 
-	if err = u.ensureBranchIdle(ctx); err != nil {
+	if err := u.ensureBranchIdle(ctx); err != nil {
 		return err
 	}
 
 	u.cliAdapter.ShowText(ctx, "start updating sources")
 
-	err = u.aiAdapter.UpdateSources(ctx, u.cfg.ProjectId(), u.cfg.BranchId(), sourcePath, filters, tempDir)
+	err := u.aiAdapter.UpdateSources(ctx, u.cfg.ProjectId(), u.cfg.BranchId(), sourcePath, filters, tempDir)
 	if err != nil {
 		return err
 	}

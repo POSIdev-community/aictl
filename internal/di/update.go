@@ -1,6 +1,7 @@
 package di
 
 import (
+	"github.com/POSIdev-community/aictl/internal/core/usecase/session"
 	updateProjectLanguages "github.com/POSIdev-community/aictl/internal/core/usecase/update/project/languages"
 	updateProjectSettings "github.com/POSIdev-community/aictl/internal/core/usecase/update/project/settings"
 	"github.com/POSIdev-community/aictl/internal/core/usecase/update/sbom"
@@ -21,13 +22,17 @@ func buildUpdateCmd(a *adapters) (*update.CmdUpdate, error) {
 		return nil, err
 	}
 
-	cmdSources := update.NewUpdateSourcesCmd(a.cfg, sourcesUC, languagesUC)
+	composite, err := sources.NewComposite(sourcesUC, languagesUC)
+	if err != nil {
+		return nil, err
+	}
+	cmdSources := update.NewUpdateSourcesCmd(a.cfg, session.WrapUpdateSources(a.ai, composite))
 
 	sbomUC, err := sbom.NewUseCase(a.ai, a.cli, a.cfg)
 	if err != nil {
 		return nil, err
 	}
-	cmdSbom := update.NewUpdateSbomCmd(a.cfg, sbomUC)
+	cmdSbom := update.NewUpdateSbomCmd(a.cfg, session.WrapPath(a.ai, sbomUC))
 
 	scaFeedsUC, err := scafeeds.NewUseCase(a.ai, a.cli)
 	if err != nil {
@@ -37,7 +42,7 @@ func buildUpdateCmd(a *adapters) (*update.CmdUpdate, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmdScaFeeds := update.NewUpdateScaFeedsCmd(scaFeedsUC, rollbackUC)
+	cmdScaFeeds := update.NewUpdateScaFeedsCmd(session.WrapPathVersion(a.ai, scaFeedsUC), session.WrapBool(a.ai, rollbackUC))
 
 	cmdProject, err := buildUpdateProjectCmd(a, languagesUC)
 	if err != nil {
@@ -52,9 +57,9 @@ func buildUpdateProjectCmd(a *adapters, languagesUC *updateProjectLanguages.UseC
 	if err != nil {
 		return update.CmdUpdateProject{}, err
 	}
-	cmdSettings := update.NewUpdateProjectSettingsCmd(settingsUC)
+	cmdSettings := update.NewUpdateProjectSettingsCmd(session.WrapSettingsPatch(a.ai, settingsUC))
 
-	cmdLanguages := update.NewUpdateProjectLanguagesCmd(languagesUC)
+	cmdLanguages := update.NewUpdateProjectLanguagesCmd(session.Wrap0(a.ai, languagesUC))
 
 	persistentPreRunEUpdateCmd := update.NewPersistentPreRunEUpdateCmd(a.cfg)
 	persistentPreRunEUpdateProjectCmd := update.NewPersistentPreRunEUpdateProjectCmd(a.cfg, persistentPreRunEUpdateCmd)

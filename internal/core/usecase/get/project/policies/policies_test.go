@@ -17,8 +17,6 @@ type fakeAI struct {
 	err  error
 }
 
-func (f *fakeAI) InitializeWithRetry(context.Context) error { return nil }
-
 func (f *fakeAI) GetProjectPolicies(context.Context, uuid.UUID) (io.ReadCloser, error) {
 	if f.err != nil {
 		return nil, f.err

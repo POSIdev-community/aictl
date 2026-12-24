@@ -132,6 +132,7 @@ func runUpdateSources(t *testing.T, serverURL string, projectID, branchID uuid.U
 
 	adapter, err := ai.NewAdapter(cfg)
 	require.NoError(t, err)
+	require.NoError(t, adapter.InitializeWithRetry(t.Context()))
 
 	uc, err := usecase.NewUseCase(adapter, noopUpdateSourcesCLI{}, cfg)
 	require.NoError(t, err)

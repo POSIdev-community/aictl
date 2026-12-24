@@ -2,23 +2,16 @@ package common
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/POSIdev-community/aictl/internal/core/domain/config"
 	"github.com/POSIdev-community/aictl/internal/core/domain/version"
 )
 
-type InitState struct {
-	Version      version.Version
-	VersionKnown bool
-}
-
 type Initializer interface {
-	TryInitialize(
-		ctx context.Context,
-		base *BaseClient,
-		cfg *config.Config,
-		state InitState,
-	) (client ClientAi, nextState InitState, matched bool, err error)
+	Matches(ver version.Version) bool
+	Connect(ctx context.Context, base *BaseClient, cfg *config.Config) (ClientAi, error)
+	ProbeVersion(ctx context.Context, base *BaseClient, cfg *config.Config) (ClientAi, version.Version, error)
 }
 
 type versionedInitializer interface {
@@ -36,49 +29,48 @@ func MatchesVersionRange(ver, min, max version.Version) bool {
 	return !ver.Less(min) && ver.Less(max)
 }
 
-func (i VersionRangeInitializer) TryInitialize(
+func (i VersionRangeInitializer) Matches(ver version.Version) bool {
+	return MatchesVersionRange(ver, i.MinVersion, i.MaxVersion)
+}
+
+func (i VersionRangeInitializer) Connect(
 	ctx context.Context,
 	base *BaseClient,
 	cfg *config.Config,
-	state InitState,
-) (ClientAi, InitState, bool, error) {
+) (ClientAi, error) {
 	client := i.NewClient(base)
 	initializable, ok := client.(versionedInitializer)
 	if !ok {
-		return nil, state, false, nil
+		return nil, fmt.Errorf("ai client does not support initialization")
 	}
 
 	if err := initializable.Initialize(ctx, cfg); err != nil {
-		// Soft failure: caller may try the next versioned client, but must surface the error
-		// if none match (otherwise TLS/network problems become "no compatible client").
-		return nil, state, false, err
+		// Return the client so the adapter can sign out a session created before the failure.
+		return client, err
 	}
 
-	state, err := EnsureVersion(ctx, state, initializable.GetVersion)
-	if err != nil {
-		return nil, state, false, err
-	}
-
-	if !MatchesVersionRange(state.Version, i.MinVersion, i.MaxVersion) {
-		return nil, state, false, nil
-	}
-
-	return client, state, true, nil
+	return client, nil
 }
 
-func EnsureVersion(
+func (i VersionRangeInitializer) ProbeVersion(
 	ctx context.Context,
-	state InitState,
-	getVersion func(context.Context) (version.Version, error),
-) (InitState, error) {
-	if state.VersionKnown {
-		return state, nil
-	}
-
-	ver, err := getVersion(ctx)
+	base *BaseClient,
+	cfg *config.Config,
+) (ClientAi, version.Version, error) {
+	client, err := i.Connect(ctx, base, cfg)
 	if err != nil {
-		return state, err
+		return client, version.Version{}, err
 	}
 
-	return InitState{Version: ver, VersionKnown: true}, nil
+	initializable, ok := client.(versionedInitializer)
+	if !ok {
+		return client, version.Version{}, fmt.Errorf("ai client does not support version probe")
+	}
+
+	ver, err := initializable.GetVersion(ctx)
+	if err != nil {
+		return client, version.Version{}, err
+	}
+
+	return client, ver, nil
 }

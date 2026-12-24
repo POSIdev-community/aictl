@@ -19,7 +19,6 @@ func TestRollbackScaFeedsUseCase(t *testing.T) {
 		t.Parallel()
 		ai := rollback.NewMockAI(t)
 		cli := rollback.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("RollbackScaFeeds", ctx).Return(scafeeds.Package{Version: "1.2.0"}, nil).Once()
 		cli.On("ReturnText", ctx, "1.2.0").Return().Once()
 		cli.On("ShowTextf", ctx, "SCA feeds rolled back to version '%s'", mock.Anything).Return().Once()
@@ -33,7 +32,6 @@ func TestRollbackScaFeedsUseCase(t *testing.T) {
 		t.Parallel()
 		ai := rollback.NewMockAI(t)
 		cli := rollback.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		cli.On("AskConfirmation", ctx, "Roll back current SCA feeds package?").Return(false, nil).Once()
 		cli.On("ShowText", ctx, "Cancelled").Return().Once()
 

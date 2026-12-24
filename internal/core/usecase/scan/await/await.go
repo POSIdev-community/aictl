@@ -3,7 +3,6 @@ package await
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -21,7 +20,6 @@ const (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetScanStage(ctx context.Context, projectId uuid.UUID, scanId uuid.UUID) (scanstage.ScanStage, error)
 	GetScanItem(ctx context.Context, id uuid.UUID) (queue.Item, error)
 	WatchScanStage(ctx context.Context, scanId uuid.UUID) (<-chan scanstage.ScanStage, <-chan error, error)
@@ -64,11 +62,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config, pollInterval t
 }
 
 func (u *UseCase) Execute(ctx context.Context, scanId uuid.UUID, failOnScanFailed bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	r := &run{UseCase: u, scanId: scanId, failOnScanFailed: failOnScanFailed}
 	u.cliAdapter.ShowTextf(ctx, "awaiting scan, id '%v'", scanId.String())
 

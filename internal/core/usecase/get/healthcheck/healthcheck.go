@@ -9,7 +9,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetHealthcheck(ctx context.Context) (bool, error)
 }
 
@@ -40,11 +39,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI, cfg *config.Config) (*UseCase, err
 }
 
 func (u *UseCase) Execute(ctx context.Context) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	h, err := u.aiAdapter.GetHealthcheck(ctx)
 	if err != nil {
 		return fmt.Errorf("get healthcheck: %w", err)

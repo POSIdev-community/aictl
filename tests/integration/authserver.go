@@ -12,6 +12,7 @@ import (
 const (
 	SigninPath  = "/api/auth/signin"
 	RefreshPath = "/api/auth/refreshToken"
+	SignoutPath = "/api/auth/signout"
 )
 
 // Step is one canned response for signin or refresh.
@@ -64,6 +65,8 @@ func (s *AuthServer) serve(w http.ResponseWriter, r *http.Request) {
 	case RefreshPath:
 		s.RefreshCalls++
 		s.writeStep(w, s.nextRefreshLocked())
+	case SignoutPath:
+		w.WriteHeader(http.StatusOK)
 	default:
 		http.NotFound(w, r)
 	}

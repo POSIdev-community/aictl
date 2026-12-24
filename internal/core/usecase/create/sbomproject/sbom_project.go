@@ -11,7 +11,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetProjectByName(ctx context.Context, projectName string) (*project.Project, error)
 	CreateSbomProject(ctx context.Context, projectName string) (*uuid.UUID, error)
 	UpdateSbom(ctx context.Context, projectId uuid.UUID, sbomPath string) error
@@ -40,11 +39,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 }
 
 func (u *UseCase) Execute(ctx context.Context, projectName, sbomPath string, safe bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	u.cliAdapter.ShowTextf(ctx, "creating project '%v'", projectName)
 
 	existing, err := u.aiAdapter.GetProjectByName(ctx, projectName)

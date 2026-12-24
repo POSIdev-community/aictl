@@ -48,7 +48,6 @@ func TestDownloadScaFeedsUseCase(t *testing.T) {
 
 		ai := download.NewMockAI(t)
 		cli := download.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("DownloadScaFeeds", ctx, "1.2.3").Return(io.NopCloser(bytes.NewReader([]byte("zip"))), "feeds.zip", nil).Once()
 		cli.On("ShowTextf", ctx, "saved sca feeds to '%s'", mock.Anything).Return().Once()
 
@@ -66,7 +65,6 @@ func TestDownloadScaFeedsUseCase(t *testing.T) {
 		dir := t.TempDir()
 		ai := download.NewMockAI(t)
 		cli := download.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("DownloadScaFeeds", ctx, "1.0").Return(io.NopCloser(bytes.NewReader([]byte("data"))), "a.zip", nil).Once()
 		cli.On("ShowTextf", ctx, "saved sca feeds to '%s'", mock.Anything).Return().Once()
 
@@ -84,7 +82,6 @@ func TestDownloadScaFeedsUseCase(t *testing.T) {
 		dir := t.TempDir()
 		ai := download.NewMockAI(t)
 		cli := download.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("DownloadScaFeeds", ctx, "9.9").Return(io.NopCloser(bytes.NewReader([]byte("z"))), "", nil).Once()
 		cli.On("ShowTextf", ctx, "saved sca feeds to '%s'", mock.Anything).Return().Once()
 
@@ -105,7 +102,6 @@ func TestDownloadScaFeedsUseCase(t *testing.T) {
 
 		ai := download.NewMockAI(t)
 		cli := download.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("DownloadScaFeeds", ctx, "1.0").Return(io.NopCloser(bytes.NewReader([]byte("data"))), "a.zip", nil).Once()
 
 		uc, err := download.NewUseCase(ai, cli)
@@ -123,7 +119,6 @@ func TestDownloadScaFeedsUseCase(t *testing.T) {
 
 		ai := download.NewMockAI(t)
 		cli := download.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("DownloadScaFeeds", ctx, "1.0").Return(io.NopCloser(bytes.NewReader([]byte("data"))), "a.zip", nil).Once()
 
 		uc, err := download.NewUseCase(ai, cli)
@@ -138,7 +133,6 @@ func TestDownloadScaFeedsUseCase(t *testing.T) {
 
 		ai := download.NewMockAI(t)
 		cli := download.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("DownloadScaFeeds", ctx, "1.2.3").Return(
 			&failAfterReader{data: []byte("partial"), err: errors.New("interrupted")},
 			"feeds.zip",
@@ -159,7 +153,6 @@ func TestDownloadScaFeedsUseCase(t *testing.T) {
 
 		ai := download.NewMockAI(t)
 		cli := download.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("DownloadScaFeeds", ctx, "3.0").Return(
 			&failAfterReader{data: bytes.Repeat([]byte("p"), 128), err: context.Canceled},
 			"feeds.zip",
@@ -180,7 +173,6 @@ func TestDownloadScaFeedsUseCase(t *testing.T) {
 		t.Parallel()
 		ai := download.NewMockAI(t)
 		cli := download.NewMockCLI(t)
-		ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 		ai.On("DownloadScaFeeds", ctx, "1.0").Return(nil, "", errors.New("boom")).Once()
 
 		uc, err := download.NewUseCase(ai, cli)

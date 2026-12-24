@@ -10,7 +10,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetProjects(ctx context.Context) ([]project.Project, error)
 }
 
@@ -37,11 +36,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 }
 
 func (u *UseCase) Execute(ctx context.Context, filter regexfilter.RegexFilter, quiet bool) error {
-	err := u.aiAdapter.InitializeWithRetry(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	projects, err := u.aiAdapter.GetProjects(ctx)
 	if err != nil {
 		return fmt.Errorf("get projects: %w", err)

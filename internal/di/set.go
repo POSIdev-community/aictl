@@ -1,6 +1,7 @@
 package di
 
 import (
+	"github.com/POSIdev-community/aictl/internal/core/usecase/session"
 	"github.com/POSIdev-community/aictl/internal/core/usecase/set/project/exclusions"
 	"github.com/POSIdev-community/aictl/internal/core/usecase/set/project/policies"
 	setPolicyCheck "github.com/POSIdev-community/aictl/internal/core/usecase/set/project/policycheck"
@@ -32,10 +33,10 @@ func buildSetCmd(a *adapters) (*setPresenter.CmdSet, error) {
 	persistentPreRunESetCmd := setPresenter.NewPersistentPreRunESetCmd(a.cfg)
 	persistentPreRunESetProjectCmd := setPresenter.NewPersistentPreRunESetProjectCmd(a.cfg, persistentPreRunESetCmd)
 
-	cmdSettings := setPresenter.NewSetProjectSettingsCmd(settingsUC)
-	cmdPolicies := setPresenter.NewSetProjectPoliciesCmd(policiesUC)
-	cmdPolicyCheck := setPresenter.NewSetProjectPolicyCheckCmd(policyCheckUC)
-	cmdExclusions := setPresenter.NewSetProjectExclusionsCmd(exclusionsUC)
+	cmdSettings := setPresenter.NewSetProjectSettingsCmd(session.WrapBytes(a.ai, settingsUC))
+	cmdPolicies := setPresenter.NewSetProjectPoliciesCmd(session.WrapPolicies(a.ai, policiesUC))
+	cmdPolicyCheck := setPresenter.NewSetProjectPolicyCheckCmd(session.WrapBool(a.ai, policyCheckUC))
+	cmdExclusions := setPresenter.NewSetProjectExclusionsCmd(session.WrapString(a.ai, exclusionsUC))
 	cmdProject := setPresenter.NewSetProjectCmd(persistentPreRunESetProjectCmd, cmdSettings, cmdPolicies, cmdPolicyCheck, cmdExclusions)
 
 	return setPresenter.NewSetCmd(persistentPreRunESetCmd, cmdProject), nil

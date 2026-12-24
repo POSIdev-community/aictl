@@ -55,6 +55,8 @@ func (s *SourcesUploadServer) serve(w http.ResponseWriter, r *http.Request) {
 			"accessToken":  "access-token",
 			"refreshToken": "refresh-token",
 		})
+	case r.Method == http.MethodGet && r.URL.Path == SignoutPath:
+		w.WriteHeader(http.StatusOK)
 	case r.Method == http.MethodPost && isCreateBranchArchivePath(r.URL.Path):
 		s.captureUpload(w, r, true)
 	case r.Method == http.MethodPost && isUploadBranchSourcesPath(r.URL.Path):

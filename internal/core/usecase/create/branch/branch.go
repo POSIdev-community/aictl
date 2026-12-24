@@ -15,7 +15,6 @@ import (
 )
 
 type AI interface {
-	Initialize(ctx context.Context) error
 	GetProject(ctx context.Context, projectId uuid.UUID) (*project.Project, error)
 	GetBranches(ctx context.Context, projectId uuid.UUID) ([]branch.Branch, error)
 	CreateBranch(ctx context.Context, projectId uuid.UUID, branchName, scanTarget string, filters gitignore.Filters, tempDir string) (*uuid.UUID, error)
@@ -44,12 +43,7 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 }
 
 func (u *UseCase) Execute(ctx context.Context, cfg *config.Config, branchName, scanTarget string, safe bool, filters gitignore.Filters, tempDir string) error {
-	err := u.aiAdapter.Initialize(ctx)
-	if err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
-	if err = usecaseutils.RequireSourceProject(ctx, u.aiAdapter, cfg.ProjectId(), project.ErrCannotCreateBranchOnSbom); err != nil {
+	if err := usecaseutils.RequireSourceProject(ctx, u.aiAdapter, cfg.ProjectId(), project.ErrCannotCreateBranchOnSbom); err != nil {
 		return err
 	}
 

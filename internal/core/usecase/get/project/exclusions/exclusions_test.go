@@ -17,7 +17,6 @@ func TestUseCase_Execute(t *testing.T) {
 	cfg := config.NewConfig(config.Uri{}, "", true, projectID, uuid.New())
 
 	ai := NewMockAI(t)
-	ai.On("InitializeWithRetry", ctx).Return(nil).Once()
 	ai.On("GetProjectExclusions", ctx, projectID).Return("*.log\nnode_modules/", nil).Once()
 
 	cli := NewMockCLI(t)

@@ -8,7 +8,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	UpdateScaFeeds(ctx context.Context, path, version string) error
 }
 
@@ -34,10 +33,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 }
 
 func (u *UseCase) Execute(ctx context.Context, path, version string) error {
-	if err := u.aiAdapter.InitializeWithRetry(ctx); err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	if err := u.aiAdapter.UpdateScaFeeds(ctx, path, version); err != nil {
 		return fmt.Errorf("update sca feeds: %w", err)
 	}

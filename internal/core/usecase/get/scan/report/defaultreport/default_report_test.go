@@ -55,7 +55,6 @@ func TestUseCase_Execute(t *testing.T) {
 				reportType := rt
 
 				aiAdapter := defaultreport.NewMockAI(t)
-				aiAdapter.On("InitializeWithRetry", t.Context()).Return(nil).Once()
 				aiAdapter.On("GetDefaultTemplateId", t.Context(), reportType).Return(templateID, nil).Once()
 				aiAdapter.On("GetReport", t.Context(), projectID, scanID, templateID, includeComments, includeDfd, includeGlossary, l10n, report.EmptyFilters()).Return(reportReader, nil).Once()
 
@@ -94,7 +93,6 @@ func TestUseCase_Execute(t *testing.T) {
 				reportType := rt
 
 				aiAdapter := defaultreport.NewMockAI(t)
-				aiAdapter.On("InitializeWithRetry", t.Context()).Return(nil).Once()
 				aiAdapter.On("GetDefaultTemplateId", t.Context(), reportType).Return(templateID, nil).Once()
 				aiAdapter.On("GetReport", t.Context(), projectID, scanID, templateID, includeComments, includeDfd, includeGlossary, l10n, report.EmptyFilters()).Return(reportReader, nil).Once()
 

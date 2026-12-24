@@ -9,7 +9,6 @@ import (
 )
 
 type AI interface {
-	InitializeWithRetry(ctx context.Context) error
 	GetScaFeeds(ctx context.Context, statuses []scafeeds.Status) ([]scafeeds.Package, error)
 }
 
@@ -34,10 +33,6 @@ func NewUseCase(aiAdapter AI, cliAdapter CLI) (*UseCase, error) {
 }
 
 func (u *UseCase) Execute(ctx context.Context, statuses []scafeeds.Status) error {
-	if err := u.aiAdapter.InitializeWithRetry(ctx); err != nil {
-		return fmt.Errorf("initialize with retry: %w", err)
-	}
-
 	pkgs, err := u.aiAdapter.GetScaFeeds(ctx, statuses)
 	if err != nil {
 		return fmt.Errorf("get sca feeds: %w", err)
